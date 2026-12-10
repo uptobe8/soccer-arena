@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: soccer-arena-pages
+  group: soccer-arena-stable-pages
   cancel-in-progress: false
 jobs:
   import:
