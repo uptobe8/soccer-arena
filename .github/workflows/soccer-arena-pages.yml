@@ -53,12 +53,12 @@ jobs:
     needs: import
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.import.outputs.revision }}
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -76,6 +76,28 @@ jobs:
           test -s "$RUNNER_TEMP/soccer-arena-pages/assets/players/animpack.bin"
           grep -q 'lang="es"' "$RUNNER_TEMP/soccer-arena-pages/index.html"
           grep -r -q 'Edición española ampliada' "$RUNNER_TEMP/soccer-arena-pages/assets"
+      - name: Keep the branch publishing root playable
+        shell: bash
+        run: |
+          set -euo pipefail
+          dist="$RUNNER_TEMP/soccer-arena-pages"
+          # The repository root is an alternate Pages source: publish the same verified static build there.
+          # Only replace generated files; preserve the complete original sources, README and license.
+          for f in index.html arena.html roster.json favicon.svg .nojekyll; do
+            if [ -f "$dist/$f" ]; then cp "$dist/$f" "$f"; fi
+          done
+          mkdir -p assets
+          rsync -a --delete "$dist/assets/" assets/
+          test -s index.html
+          test -s arena.html
+          test -s assets/manifest.json
+          git add -f -- index.html arena.html roster.json favicon.svg .nojekyll assets/
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Sync verified static game to Pages root"
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/soccer-arena-pages
