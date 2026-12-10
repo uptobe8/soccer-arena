@@ -1,0 +1,17 @@
+{
+  "id": "pb_bl_gpt-6.2-sol",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "codex/gpt-6.2-sol",
+  "away": "baseline",
+  "seed": 2019,
+  "minutes": 10,
+  "score": [
+    1,
+    2
+  ],
+  "reason": "fulltime",
+  "prepSec": 191.556,
+  "wallSec": 916.613,
+  "finishedAt": "2026-11-30T00:44:30.526Z"
+}

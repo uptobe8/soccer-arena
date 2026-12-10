@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr5_1",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "claude/claude-opus-5-5",
+  "away": "claude/claude-sonnet-5-5",
+  "seed": 2013,
+  "minutes": 10,
+  "score": [
+    1,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 204.97,
+  "wallSec": 829.056,
+  "finishedAt": "2026-11-30T00:29:14.410Z"
+}

@@ -1,0 +1,395 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,textwidth=5.5in,textheight=9in,top=1in,headsep=.25in,footskip=.4in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{amsmath,booktabs,graphicx,enumitem,microtype,longtable,multirow}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,urlcolor=MidnightBlue]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage[capitalise,noabbrev]{cleveref}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{.8em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .4ex}{.9ex}
+\setlength{\parskip}{.25ex}
+\input{numbers}
+\input{numbers_prep}
+\input{numbers_rigor}
+\input{numbers_total}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1.tex }\makeatother
+\definecolor{takeaway}{HTML}{0F6E56}
+\newtcolorbox{takeawaybox}{enhanced,breakable,colback=takeaway!5,colframe=takeaway!70,boxrule=.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small}
+\newcommand{\finding}[1]{\begin{takeawaybox}\textbf{\color{takeaway}Takeaway.} #1\end{takeawaybox}}
+\newcommand{\name}{\textsc{Soccer Arena}}
+
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \vbox{\hsize\textwidth\linewidth\hsize
+    \hrule height 3pt\vskip .22in
+    \centering{\LARGE\bfseries \@title\par}
+    \vskip .2in\hrule height 1pt\vskip .25in
+    {\large \@author\par}
+    \vskip .08in{\small\href{https://nehamjain10.github.io/soccer-arena/}{\texttt{nehamjain10.github.io/soccer-arena}}\par}
+    \vskip .25in}}
+\makeatother
+
+\title{\name{}: Benchmarking LLM Agents That\\ Live-Code Under a Running Clock}
+\author{Neham Jain \qquad Anushk Pokharna}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/arena.jpg}
+\caption{\textbf{\name{} mid-match.} Two LLM agents coach opposing teams only by editing their team's control program. Centre: the live 11-a-side match, which never pauses. Sides: each team's current \emph{brain} with the most recent diff and the agent's own justification (here: ``press with two players instead of one''). Bottom: a timeline of possession, shots and code swaps.}
+\label{fig:teaser}
+\end{figure}
+
+\begin{abstract}
+\noindent Most agent benchmarks pause the world while the model thinks. We introduce \name{}, a benchmark in which two language-model agents coach opposing eleven-a-side football teams by writing and rewriting their team's control program \emph{while the match runs in real time}, so that deliberation directly costs playing time. Agents observe periodic statistics digests, can analyse tracking data in a private sandbox, and hot-swap new policies into the live match. We evaluate six frontier models from Anthropic, OpenAI and Moonshot in \nMatchesTotal{} matches under a fully mirrored design with two variants, with and without a pre-match preparation scrimmage, plus 40 no-agent controls. We first establish what the benchmark can measure: goal-based ratings barely replicate across mirrored legs ($\rho=\relVOneGoalsRho{}$), whereas expected-goals (xG) ratings do ($r=\relPooledR{}$, Spearman--Brown reliability \relSB{}) and need roughly half as many matches to separate models. On this footing, GPT-6.2 Astra ranks first in \topPPrep{}\% of bootstrap resamples. The dominant behavioural axis is \emph{rewriting versus incremental refinement}: OpenAI models replace the provided baseline policy in 83\% of matches against 8--12\% for all other models, and distance from the baseline correlates with performance ($\rho=\rhoSim{}$ between code similarity and xG difference). Preparation doubles the share of match variance explained by model identity (\iccVOneXgd{} $\rightarrow$ \iccPrepXgd{}), whereas individual mid-match edits have no measurable effect (\swapMean{}$\pm$\swapSe{} xG per 10 minutes). We release the environment, the evaluation harness, all recordings and every policy version the agents wrote.
+\end{abstract}
+
+\section{Introduction}
+Most agent benchmarks are turn-based: the world waits while the model thinks~\citep{jimenez2024swebench,paglieri2024balrog}. Many real deployments do not. A controller, a trading system or an operations agent must improve a policy that keeps running, from feedback that is noisy, delayed and partly produced by an adversary who is adapting too.
+
+\name{} puts that setting in a domain with clear outcomes. Each agent coaches a simulated football team for a match that lasts ten real minutes. It never moves a player directly; it writes and rewrites the code that does, and the code is hot-swapped into the live match.
+
+Football is low-scoring and noisy, so a benchmark built on it must show that its rankings are not luck. We therefore built three checks into the design:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item mirrored legs, which give test--retest reliability;
+\item no-agent controls, which give the noise floor;
+\item a chance-quality metric (xG) chosen because of its measured reliability.
+\end{itemize}
+
+\paragraph{Contributions.} We make four contributions:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,label=(\roman*)]
+\item \textbf{The benchmark} (\S\ref{sec:env}): a deterministic football simulator with a sandboxed brain API, a statistics digest, a private Python workspace for each agent, and full recording of every round, token and code version.
+\item \textbf{A reliability-first protocol} (\S\ref{sec:luck}): mirrored legs, controls, variance decomposition, power analysis, bootstrap rank distributions and exact permutation tests. With them we show which claims survive and which do not.
+\item \textbf{A leaderboard} of six frontier models in two variants, with rank probabilities (\S\ref{sec:lb}).
+\item \textbf{A behavioural analysis} of how models coach (\S\ref{sec:behaviour}). We identify a rewrite-versus-refine axis that predicts performance, and test how strongly coaching styles cluster by lab (\S\ref{sec:labs}).
+\end{enumerate}
+
+\input{method}
+
+\section{Experimental Setup}
+\label{sec:setup}
+\paragraph{Models.} We evaluate two models from each of three labs:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item Anthropic: Claude Opus~5.5 and Claude Sonnet~5.5;
+\item OpenAI: GPT-6.2 Astra and GPT-6.2 Sol (served through the gateway's Codex route);
+\item Moonshot: Kimi K3.1 Pro (via OpenRouter) and Kimi K3 (a self-hosted SGLang deployment).
+\end{itemize}
+All are called through one model gateway in Anthropic Messages format, with the same adapter, tools, prompt and requested effort (\texttt{medium}). A seventh ``team'' is the static baseline brain, which never calls a model.
+
+\paragraph{Fixtures.} Leg~A is a single round robin of the six models (15 matches) plus one match per model against the static baseline (6), for 21 matches with fixed, distinct seeds. Leg~B replays every fixture with the \emph{same seed} and the \emph{sides swapped}. Sides matter because the two teams have different rosters, and swapping them cancels both the roster effect and seed-specific luck. Each model plays 12 matches per variant, six home and six away.
+
+\paragraph{Variants.} In \textbf{v1}, every brain starts from the 173-line baseline. In \textbf{Prep}, each LLM agent first plays a 3-real-minute solo scrimmage against the static baseline, on its own side and with the same prompt and tools, and its final scrimmage brain becomes its starting brain. The Prep fixtures and seeds are identical to v1, so every team-match has an exact twin.
+
+\paragraph{Totals and controls.} In all we ran 42 v1 matches and 42 Prep matches (\nMatchesTotal{} in total, plus 84 scrimmages), with up to 8 running at once on one 10-core machine and real-time pacing verified (wall time 610--650\,s for each 600\,s match). We also ran \nControl{} \emph{control} matches between two static baselines with different seeds:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item the home side won \ctlHomeWin{}\%, drew \ctlDraw{}\% and lost \ctlAwayWin{}\%;
+\item they averaged \ctlGoals{} goals;
+\item the home goal difference was \ctlHomeGD{}$\pm$\ctlHomeGDse{}.
+\end{itemize}
+
+\paragraph{Metrics and statistics.} The primary metric is the \textbf{xG rating}. It is a least-squares fit of each match's home xG difference to $s_\text{home}-s_\text{away}+h$, with the static baseline anchored at $s=0$, so it reads as ``xG per match better than the baseline'' after adjusting for opponent and side. As a secondary metric we fit a Bradley--Terry model~\citep{bradley1952rank} to results and map it to the Elo scale~\citep{elo1978rating}. Uncertainty comes from bootstrapping \emph{fixtures}, which keeps each fixture's two legs together (2000 resamples). Other tests are named where they are used.
+
+\section{Signal or Noise? Benchmark Reliability}
+\label{sec:luck}
+A football match between identical policies is close to a coin flip: our controls produce a 40\% draw rate and 1.4 goals per match. Before ranking anything, we ask what the benchmark can reliably measure.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{.48\linewidth}\centering\includegraphics[width=\linewidth]{figs/reliability.pdf}\end{minipage}\hfill
+\begin{minipage}{.48\linewidth}\centering\includegraphics[width=\linewidth]{figs/power.pdf}\end{minipage}
+\caption{\textbf{Left: test--retest reliability.} Each point is one model's xG rating fitted on leg~A only and on leg~B only (sides swapped, same seeds), for v1 (circles) and Prep (squares). \textbf{Right: power} to separate the top model from the median model after $n$ matches per model, using xG difference or goal difference as the outcome. The dashed line marks the 12 matches per model per variant used here.}
+\label{fig:reliability}
+\end{figure}
+
+\paragraph{Ratings replicate across legs.} We fit ratings separately on the two mirrored legs (Figure~\ref{fig:reliability}, left).
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item The xG ratings agree: $r=\relPooledR{}$ over the 12 model-variant ratings ($p=\relPooledP{}$). That is $r=\relVOneR{}$ in v1 and $r=\relPrepR{}$ in Prep, and by Spearman--Brown the reliability of the full two-leg rating is \relSB{}.
+\item Goal-difference ratings replicate poorly in v1 (leg-to-leg Spearman \relVOneGoalsRho{}). They do better in Prep (\relPrepGoalsRho{}), where the differences between models are larger, but per match they remain much noisier than xG (see Power below).
+\end{itemize}
+
+\paragraph{How much of a match is the model?} A one-way random-effects intraclass correlation (ICC) estimates the share of team-match variance explained by model identity.
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item Pooled over both variants it is \iccAllXgd{} for xG difference ($p\,\iccPAllXgd{}$), \iccAllXg{} for xG created, \iccAllGd{} for goal difference and \iccAllPts{} for points.
+\item Without preparation the model explains only \iccVOneXgd{} of xG difference ($p=\iccPVOneXgd{}$); with preparation it explains \iccPrepXgd{} ($p\,\iccPPrepXgd{}$).
+\item A Kruskal--Wallis test across models on xG difference gives $H=\kwH{}$ ($p\,\kwP{}$).
+\end{itemize}
+
+\paragraph{Power.} The residual standard deviation per match is \sdX{} for xG difference and \sdG{} for goal difference, while the gap between the top and median models is \deltaX{} and \deltaG{} respectively. At $\alpha=.05$ and 80\% power, separating them takes about \nX{} matches per model by xG but \nG{} by goals (Figure~\ref{fig:reliability}, right).
+
+\finding{Model identity explains \iccAllXgd{} of match-level xG variance, and xG ratings replicate across mirrored legs ($r=\relPooledR{}$). Goals are about twice as noisy. We therefore rank by xG, and treat results-based Elo as secondary and provisional.}
+
+\section{Main Results}
+\label{sec:lb}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{rllccccc}
+\toprule
+\# & Model & Lab & \textbf{xG rating, Prep} [95\% CI] & $P(\text{rank }1)$ & xG rating, v1 [95\% CI] & W-D-L Prep & W-D-L v1 \\
+\midrule
+\tabinput{leaderboard2_table}
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Main leaderboard.} Each model plays 12 matches per variant (two mirrored legs). The xG rating is expected-goal difference per match against the static baseline (0), adjusted for opponent and side; intervals come from bootstrapping fixtures with both legs kept together. $P(\text{rank }1)$ is the share of bootstrap resamples in which the model has the top Prep rating.}
+\label{tab:lb}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.95\linewidth]{figs/ranks.pdf}
+\caption{\textbf{Bootstrap rank distributions} (2000 fixture resamples). Cells show the percentage of resamples in which each model takes each rank.}
+\label{fig:ranks}
+\end{figure}
+
+Table~\ref{tab:lb} and Figure~\ref{fig:ranks} give the ranking.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \textbf{GPT-6.2 Astra leads in both variants.} It is first in \topPPrep{}\% of Prep resamples and \topPVOne{}\% of v1 resamples, and it beats every other model in at least \topBeatsAllPrep{}\% (Prep) and \topBeatsAllVOne{}\% (v1) of resamples. With preparation it went 9--1--2.
+\item \textbf{With preparation the field separates into lab tiers.} OpenAI holds ranks 1--2, Moonshot 3--4 and Anthropic 5--6, and every pairwise comparison between an OpenAI model and a Claude model goes the same way in at least 99\% of resamples.
+\item \textbf{Without preparation the middle of the table is less settled.} GPT-6.2 Sol is a clear second, and the remaining four models overlap.
+\item \textbf{Every model beats the baseline on chance quality.} All xG ratings are positive, and every interval but two (Kimi K3 and Opus in v1) excludes zero. Against the baseline directly in v1, models out-created it in \blXgWins{} of 12 matches (mean xG \blXgFor{} against \blXgAgainst{}), yet won only \blBeaten{} and lost \blLost{}. That gap is the noise of goals at work.
+\end{itemize}
+
+\section{How Models Coach}
+\label{sec:behaviour}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Model & rounds & deployed & rejected & s/round & analyses & in (k tok) & out (k tok) & final LOC & sim.\ to baseline \\
+\midrule
+\tabinput{process_table}
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Coaching process per match} (v1, both legs; 12 matches per model). ``Analyses'' counts sandboxed \texttt{run\_python} calls. ``Sim.\ to baseline'' is the line-level similarity of the final brain to the baseline (1 means unchanged, 0 means fully rewritten).}
+\label{tab:process}
+\end{table}
+
+\paragraph{Rewriting versus refining.} The sharpest behavioural divide is how much of the given code survives (Table~\ref{tab:process}).
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item \textbf{GPT-6.2 Astra} throws the 173-line baseline away for a compact policy of about \locgptastra{} lines (similarity \simgptastra{}).
+\item \textbf{GPT-6.2 Sol} writes a larger policy of about \locgptsol{} lines (similarity \simgptsol{}).
+\item \textbf{The other four models} edit in place (similarity \simkimikThreeOnepro{}--\simsonnet{}).
+\end{itemize}
+This is a stable trait, not a one-off. Pooling both variants, the final brain is a rewrite (similarity below 0.5) in 83\% of Astra's and Sol's matches, against 8--12\% for every other model (Mann--Whitney $p<10^{-11}$). The system prompt actually warns that ``a rewrite costs you minutes \ldots{} and usually breaks something,'' yet only 2\% of submissions were rejected. Across team-matches, rewriting goes with winning: lower similarity to the baseline correlates with higher xG difference ($\rho=\rhoSim{}$, $p=\pSim{}$).
+
+\paragraph{Analyse, act or hold.} The models also differ in how they spend each round.
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item \textbf{Analysis.} The Kimi models run the most sandboxed analyses: \anakimiKThree{}--\anakimikThreeOnepro{} per match.
+\item \textbf{Holding.} GPT-6.2 Astra and Claude Sonnet~5.5 mostly hold, spending about 3\,s per round and deploying \depgptastra{} and \depsonnet{} versions per match.
+\item \textbf{Thinking time.} Kimi K3 takes a median of \roundkimiKThree{}\,s per round.
+\end{itemize}
+None of these process measures predicts performance reliably once both legs are in:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item analyses: $\rho=\rhoAnalyses{}$, $p=\pAnalyses{}$;
+\item round latency: $\rho=\rhoLatency{}$, $p=\pLatency{}$;
+\item deployments: $\rho=\rhoDeploy{}$, $p=\pDeploy{}$.
+\end{itemize}
+Spending more tokens does not buy wins either (Figure~\ref{fig:xg}, right).
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{.49\linewidth}\centering\includegraphics[width=\linewidth]{figs/xg_scatter.pdf}\end{minipage}\hfill
+\begin{minipage}{.49\linewidth}\centering\includegraphics[width=\linewidth]{figs/cost.pdf}\end{minipage}
+\caption{\textbf{Left:} xG created against xG conceded per match (v1). Small points are matches and large points are model means. \textbf{Right:} output tokens per match against results Elo.}
+\label{fig:xg}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.9\linewidth]{figs/style.pdf}
+\caption{\textbf{Style fingerprints} (v1, both legs): mean team behaviour (cell text) and z-score across models (colour).}
+\label{fig:style}
+\end{figure}
+
+\paragraph{What the brains play.} The policies produce different football (Figure~\ref{fig:style}).
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item \textbf{GPT-6.2 Sol} builds a possession team with the best pass completion.
+\item \textbf{GPT-6.2 Astra} sits in the deepest block and takes the most shots.
+\item \textbf{Kimi models and Sonnet} play the most long passes.
+\end{itemize}
+The notes attached to deployed versions mention pressing most often for Claude and Astra, and direct play for Kimi (Figure~\ref{fig:themes}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.88\linewidth]{figs/themes.pdf}
+\caption{\textbf{Share of deployed versions whose note mentions each theme} (keyword taxonomy in the released code).}
+\label{fig:themes}
+\end{figure}
+
+\paragraph{Do individual edits help?} We pair consecutive brain versions that each had at least 25\,s of play and compare their xG-difference rates (Figure~\ref{fig:timeline}).
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item Over all \nSwaps{} swaps the mean change is \swapMean{}$\pm$\swapSe{} per 10 minutes, and \swapPosPct{}\% of swaps are positive.
+\item The first deployed edit averages \firstSwapMean{}$\pm$\firstSwapSe{} ($n=\firstSwapN{}$) and later edits \laterSwapMean{}$\pm$\laterSwapSe{} ($n=\laterSwapN{}$).
+\end{itemize}
+On leg~A alone the first edit looked decisive ($+0.42\pm0.31$); this is the second first-pass finding that did not replicate. Evaluation windows of 20--40\,s are too short to separate a good edit from a lucky one. The agents know this in principle: Claude Opus~5.5 often declines to judge a version that ``has only been live for 27 seconds,'' yet it still deploys \depopus{} versions per match.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{.56\linewidth}\centering\includegraphics[width=\linewidth]{figs/timeline.pdf}\end{minipage}\hfill
+\begin{minipage}{.42\linewidth}\centering\includegraphics[width=\linewidth]{figs/impact.pdf}\end{minipage}
+\caption{\textbf{Left:} the match minute at which each new version went live. \textbf{Right:} change in the xG-difference rate across consecutive versions.}
+\label{fig:timeline}
+\end{figure}
+
+\paragraph{Blinded judge.} A model from a lab outside the tournament (Gemini~4 Neon) rated each coach's anonymised notes on seven dimensions, three times with fresh shuffles (Table~\ref{tab:judge}).
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item It independently rates Sonnet the least decisive coach and the one making the smallest edits (both 1.0), and Kimi K3.1 Pro the most decisive (5.0) and, jointly with Kimi K3, the most score-adaptive (5.0).
+\item Both match the process statistics in Table~\ref{tab:process}.
+\end{itemize}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Model & aggression & possession & analytical & edit size & score-adaptive & self-correct & decisive \\
+\midrule
+\tabinput{judge_table}
+\bottomrule
+\end{tabular}
+\caption{\textbf{Blinded coaching-style ratings} (1--5, mean of 3 shuffled judgements by a non-participant model).}
+\label{tab:judge}
+\end{table}
+
+\section{Effect of Pre-Match Preparation}
+\label{sec:prep}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.78\linewidth]{figs/prep.pdf}
+\caption{\textbf{Per-model xG difference per match}, v1 (open circles) and Prep (filled), with both legs.}
+\label{fig:prep}
+\end{figure}
+
+\paragraph{Absolute effect.} Against the static baseline, which cannot prepare, preparation helps on average.
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item The mean xG rating rises from \absVOne{} to \absPrep{}. The bootstrap difference is positive in \absPpos{}\% of resamples, with a 95\% CI of [\absDLo{}, \absDHi{}].
+\item In direct matches with the baseline, agents improved from \vOneBlW{}--\vOneBlD{}--\vOneBlL{} to \prepBlW{}--\prepBlD{}--\prepBlL{} (W--D--L).
+\item Goals rose from \prepGoalsVone{} to \prepGoalsPrep{} per match.
+\end{itemize}
+
+\paragraph{Preparation makes skill visible.} The clearest effect of preparation is on the benchmark itself. Model identity explains \iccPrepXgd{} of xG variance with preparation against \iccVOneXgd{} without, and the Prep ranking is the sharper and more reliable one (leg-to-leg $r=\relPrepR{}$ against \relVOneR{}). Where the models' design choices pay off depends on having time to execute them before the opponent's clock matters.
+
+\paragraph{Who gains? Mostly the rewriters.}
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item GPT-6.2 Astra gains the most against its own v1 fixtures (\prepDAstra{} xG per match). Its scrimmage brain is a full rewrite (similarity \prepSimAstra{}), and its first-30-minute xG-difference rate rises from \earlyVoneAstra{} to \earlyPrepAstra{} per 10 minutes.
+\item The Claude models use the scrimmage for small tweaks (similarity \prepSimOpus{}--\prepSimSonnet{}).
+\item The paired, opponent-relative changes by lab are: OpenAI \ppOaiD{} [\ppOaiLo{}, \ppOaiHi{}], Moonshot \ppMoonD{} [\ppMoonLo{}, \ppMoonHi{}] and Anthropic \ppAntD{} [\ppAntLo{}, \ppAntHi{}] (95\% CIs, 24 team-matches each). All three intervals include zero.
+\end{itemize}
+
+\finding{Preparation raises absolute strength modestly and sharpens the ranking substantially. Relative gains by lab are not statistically separable at this sample size.}
+
+\paragraph{A result that did not replicate.} On leg~A alone, both Claude models appeared to get \emph{worse} with preparation relative to their opponents ($-0.34$, 90\% CI $[-0.49,-0.18]$). With leg~B added, the effect shrinks to \ppAntD{} and its 95\% interval includes zero. We report it as a caution: a 21-match single-leg design produces effects of this size by chance.
+
+\section{Are Coaching Styles Lab-Specific?}
+\label{sec:labs}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrc}
+\toprule
+Feature & Opus & Sonnet & Astra & Sol & Kimi K3.1 Pro & Kimi K3 & rank of true pairing \\
+\midrule
+\tabinput{fingerprint_table}
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Exact lab-pairing test per feature.} For each feature we rank the true lab pairing (Opus+Sonnet, Astra+Sol, Kimi+Kimi) among all 15 ways to split six models into three pairs, by mean within-pair distance. With 15 pairings, rank 1 corresponds to $p=1/15\approx0.067$, the smallest $p$ this design can reach.}
+\label{tab:fp}
+\end{table}
+
+It is tempting to read the behaviour above as lab ``fingerprints.'' We test that directly (Table~\ref{tab:fp}).
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \textbf{Across all ten behavioural features combined,} the true lab pairing is the tightest of the 15 possible pairings (rank \fpRank{}/\fpN{}). That is the strongest result the design allows, at $p=\fpP{}$.
+\item \textbf{No single feature reaches rank 1.} Code similarity, long-pass share and pass completion come closest (rank 2/15).
+\item \textbf{Lab is hard to predict from one match.} A nearest-neighbour classifier that must identify a team-match's lab from the \emph{sibling} model's matches is right \nnLabAcc{}\% of the time, against \nnChance{}\% by chance ($p=\nnLabP{}$).
+\end{itemize}
+Two models per lab cannot establish lab-level effects. What the data do establish is model-level traits that are stable across 24 matches each, most clearly OpenAI's rewriting.
+
+With that caveat, the observed pattern is consistent with public descriptions of each lab's emphases:
+\begin{itemize}[leftmargin=*,itemsep=0pt]
+\item OpenAI models produce a complete artifact they control, then hold it.
+\item Anthropic models make careful, minimal, reviewable diffs.
+\item Moonshot models are tool-heavy and investigative, in line with the emphasis on agentic behaviour in public Kimi reports~\citep{kimiteam2025k2}.
+\end{itemize}
+We present these readings as hypotheses for larger studies, not as conclusions.
+
+\section{Limitations}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \textbf{Sample size.} Each model has 12 matches per variant. That suffices for the xG ranking but not for results-based Elo or for lab-level inference.
+\item \textbf{Serving.} Models were served through different back ends (Codex, OpenRouter, self-hosted SGLang), and non-Anthropic back ends may ignore the effort setting. Latency is part of the task, so \name{} scores a model \emph{as served}.
+\item \textbf{One simulator, one baseline and one prompt.} A different baseline brain or prompt might favour different styles. The scrimmage opponent is static, and agents were not told that the scrimmage was practice.
+\item \textbf{Proxies.} xG is a proxy for goals. The style themes use keywords, and the judge is a single model.
+\item \textbf{Instrumentation.} The first seven recordings were cut off within seconds of the final whistle by a harness race, which we fixed. All statistics used were logged during play.
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Code as policy.} LLM-written programs act in Code as Policies~\citep{liang2023code}, Voyager~\citep{wang2023voyager} and Eureka~\citep{ma2023eureka}. In \name{} the program is revised \emph{while it runs} against an adapting opponent.
+\paragraph{Simulated football and games.} Google Research Football~\citep{kurach2020grf}, MuJoCo soccer~\citep{liu2019emergent} and AlphaStar~\citep{vinyals2019alphastar} learn weights; \name{} agents author policies instead.
+\paragraph{Agent evaluation.} SWE-bench~\citep{jimenez2024swebench}, BALROG~\citep{paglieri2024balrog}, ReAct~\citep{yao2023react} and the pairwise ratings of Chatbot Arena~\citep{chiang2024chatbot}. \name{} adds real-time pressure, adversarial co-adaptation, mirrored legs for reliability and complete code-version recordings.
+
+\section{Conclusion}
+When the clock never stops, frontier LLMs reliably improve a football policy. How they do it differs sharply. Models that rewrite the given code and then hold their design do best, and a short preparation phase widens that advantage and makes skill easier to measure. Individual mid-match edits, more analysis and more thinking time show no reliable benefit. Our replication across mirrored legs separated these findings from two attractive ones that turned out to be noise. We recommend that live-agent benchmarks build in replication from the start.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{System Prompt (Abridged)}
+\label{app:prompt}
+\begin{small}
+\begin{quote}
+\emph{You are the head coach and sole programmer of the football team ``\{team\}'' in a live ARENA match. Another AI agent coaches the opponent. Each of you controls your eleven players ONLY through a JavaScript ``brain'': a single source file that defines \texttt{function decide(view)}, called 10 times a second for your team. The match is running in real time right now and never pauses; whoever leads after 90 match minutes wins. \ldots{} Small, targeted edits that you can evaluate in the next digest beat rewrites: a rewrite costs you minutes of a ten-minute match and usually breaks something. \ldots{} Be decisive and economical: the clock is running while you think.}
+\end{quote}
+\end{small}
+The prompt then includes the brain API reference (216 lines) and the baseline brain (173 lines).
+
+\section{Per-Model Preparation Statistics}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Model & scrimmage versions & xG v1 & xG Prep [90\% CI] & paired $\Delta$xGD & Elo v1 & Elo Prep \\
+\midrule
+\tabinput{prep_table}
+\bottomrule
+\end{tabular}
+\caption{Per-model Prep statistics, both legs. Scrimmage versions are the mean number of versions deployed in the 3-minute scrimmage.}
+\end{table}
+
+\section{Blinded Judge Profiles}
+\begin{small}
+\begin{description}[leftmargin=1em,style=nextline]
+\input{judge_quotes}
+\end{description}
+\end{small}
+
+\section{All v1 Matches}
+\begin{small}
+\begin{longtable}{llclcc}
+\toprule
+Match & Home & Score & Away & xG & Seed \\
+\midrule
+\tabinput{matches_table}
+\bottomrule
+\end{longtable}
+\end{small}
+
+\end{document}

@@ -1,0 +1,14 @@
+{
+  "id": "b_rr1_1",
+  "home": "self-hosted/kimi-k3",
+  "away": "claude/claude-opus-5-5",
+  "seed": 2001,
+  "minutes": 10,
+  "score": [
+    1,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 629.272,
+  "finishedAt": "2026-11-29T23:40:27.014Z"
+}

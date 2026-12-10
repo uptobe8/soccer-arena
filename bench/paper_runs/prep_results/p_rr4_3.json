@@ -1,0 +1,17 @@
+{
+  "id": "p_rr4_3",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "self-hosted/kimi-k3",
+  "away": "openrouter/moonshotai/kimi-k3.1-pro",
+  "seed": 2012,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 200.55,
+  "wallSec": 811.963,
+  "finishedAt": "2026-11-29T23:06:17.785Z"
+}

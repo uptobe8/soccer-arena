@@ -1,0 +1,11 @@
+{
+  "id": "p_rr2_2",
+  "team": 1,
+  "model": "codex/gpt-6.2-sol",
+  "score": [
+    0,
+    0
+  ],
+  "versions": 4,
+  "liveVersion": 4
+}

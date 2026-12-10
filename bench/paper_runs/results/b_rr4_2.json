@@ -1,0 +1,14 @@
+{
+  "id": "b_rr4_2",
+  "home": "claude/claude-sonnet-5-5",
+  "away": "codex/gpt-6.2-sol",
+  "seed": 2011,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 620.174,
+  "finishedAt": "2026-11-29T23:50:38.553Z"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "b_rr5_1",
+  "home": "claude/claude-opus-5-5",
+  "away": "claude/claude-sonnet-5-5",
+  "seed": 2013,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "wallSec": 611.371,
+  "finishedAt": "2026-11-29T23:50:29.784Z"
+}

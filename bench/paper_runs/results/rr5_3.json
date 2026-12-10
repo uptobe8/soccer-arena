@@ -1,0 +1,14 @@
+{
+  "id": "rr5_3",
+  "home": "codex/gpt-6.2-sol",
+  "away": "openrouter/moonshotai/kimi-k3.1-pro",
+  "seed": 2015,
+  "minutes": 10,
+  "score": [
+    3,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 646.749,
+  "finishedAt": "2026-11-29T20:54:27.051Z"
+}

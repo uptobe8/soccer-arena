@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr3_1",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "claude/claude-opus-5-5",
+  "away": "codex/gpt-6.2-sol",
+  "seed": 2007,
+  "minutes": 10,
+  "score": [
+    2,
+    2
+  ],
+  "reason": "fulltime",
+  "prepSec": 200.533,
+  "wallSec": 848.32,
+  "finishedAt": "2026-11-30T00:15:25.107Z"
+}

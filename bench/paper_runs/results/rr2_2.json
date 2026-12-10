@@ -1,0 +1,14 @@
+{
+  "id": "rr2_2",
+  "home": "self-hosted/kimi-k3",
+  "away": "codex/gpt-6.2-sol",
+  "seed": 2005,
+  "minutes": 10,
+  "score": [
+    0,
+    3
+  ],
+  "reason": "fulltime",
+  "wallSec": 638.492,
+  "finishedAt": "2026-11-29T20:33:44.727Z"
+}

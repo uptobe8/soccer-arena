@@ -1,0 +1,17 @@
+{
+  "id": "p_rr5_2",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "codex/gpt-6.2-astra",
+  "away": "self-hosted/kimi-k3",
+  "seed": 2014,
+  "minutes": 10,
+  "score": [
+    4,
+    3
+  ],
+  "reason": "fulltime",
+  "prepSec": 200.449,
+  "wallSec": 873.355,
+  "finishedAt": "2026-11-29T23:07:36.764Z"
+}

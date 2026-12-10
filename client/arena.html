@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<title>Soccer Arena · Agent vs Agent</title>
+<style>
+  :root {
+    --bg: #0a0d14; --panel: #121722; --panel2: #171d2b; --line: #252d40; --ink: #e9edf5; --muted: #8e99b0; --dim: #5d6880;
+    --home: #4f86ff; --away: #f2f2f2; --good: #35c46f; --warn: #f0b429; --bad: #ff5d5d; --accent: #ffd23f;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; }
+  button, select, input { font: inherit; color: inherit; }
+  #app { display: grid; height: 100vh; min-width: 1180px; grid-template-columns: minmax(290px, 24vw) minmax(0, 1fr) minmax(290px, 24vw); grid-template-rows: 58px minmax(0, 1fr) 168px; grid-template-areas: "head head head" "home pitch away" "time time time"; gap: 1px; background: var(--line); }
+  header { grid-area: head; background: var(--panel); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 16px; }
+  .brand { font-weight: 700; letter-spacing: .14em; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .brand b { color: var(--accent); }
+  #conn { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); display: inline-block; }
+  #conn.on { background: var(--good); }
+  #board { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
+  #board .tn { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; min-width: 120px; }
+  #board .tn.h { justify-content: flex-end; }
+  .chip { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(255,255,255,.35); }
+  #score { font-size: 28px; font-weight: 800; background: #fff; color: #0a0e1c; border-radius: 6px; padding: 0 14px; line-height: 40px; min-width: 96px; text-align: center; }
+  #clock { background: #c8102e; border-radius: 6px; padding: 0 10px; line-height: 28px; font-weight: 700; font-size: 15px; min-width: 62px; text-align: center; }
+  .hright { display: flex; justify-content: flex-end; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap; min-width: 0; }
+  header .btn { padding: 5px 9px; font-size: 12px; }
+  #board .tn { white-space: nowrap; }
+  .hright b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 15px; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); color: #151515; border-color: var(--accent); font-weight: 700; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  .side { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  #home { grid-area: home; } #away { grid-area: away; }
+  .side .top { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+  .side h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .side h2 .ver { margin-left: auto; font: 700 12px var(--mono); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 3px; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+  .meta .model { color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  .status { margin-left: auto; font-size: 11px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line); flex: none; }
+  .status.running { color: var(--good); border-color: #1f5f3a; } .status.failed { color: var(--bad); border-color: #6b2a2a; } .status.validating { color: var(--warn); border-color: #6b5417; }
+  .notes { margin-top: 8px; background: var(--panel2); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 6px 9px; min-height: 52px; max-height: 76px; overflow: auto; }
+  .notes small { display: block; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+  .health { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+  .health div { background: var(--panel); padding: 5px 4px; text-align: center; }
+  .health b { display: block; font: 700 13px var(--mono); }
+  .health span { font-size: 10px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .health .hot b { color: var(--bad); } .health .warm b { color: var(--warn); }
+  .tabs { display: flex; gap: 2px; padding: 6px 8px 0; align-items: center; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 3px 8px; color: var(--muted); cursor: pointer; }
+  .tabs button.on { color: var(--ink); border-color: var(--accent); }
+  .tabs .delta { margin-left: auto; font: 11px var(--mono); color: var(--muted); }
+  .tabs .delta .a { color: var(--good); } .tabs .delta .d { color: var(--bad); }
+  .code { flex: 1; min-height: 0; overflow: auto; font: 11px/1.45 var(--mono); padding: 4px 0 8px; background: #0d111a; }
+  .ln { display: flex; white-space: pre; padding-right: 10px; }
+  .ln i { flex: none; width: 34px; text-align: right; color: var(--dim); font-style: normal; padding-right: 6px; user-select: none; }
+  .ln b { flex: none; width: 12px; font-weight: 400; color: var(--muted); }
+  .ln.add { background: rgba(53,196,111,.13); } .ln.add b { color: var(--good); }
+  .ln.del { background: rgba(255,93,93,.12); } .ln.del b { color: var(--bad); } .ln.del span { opacity: .8; }
+  .ln.gap { color: var(--dim); padding: 2px 46px; }
+  .t-com { color: #6b7894; font-style: italic; } .t-str { color: #e6c07b; } .t-num { color: #d19a66; } .t-kw { color: #c58af9; } .t-fn { color: #6cb6ff; }
+  .alog { height: 78px; overflow: auto; border-top: 1px solid var(--line); padding: 5px 10px; font-size: 11px; color: var(--muted); background: var(--panel); }
+  .alog div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alog .k-rejected, .alog .k-failed, .alog .k-error, .alog .k-incident { color: var(--bad); } .alog .k-submitted { color: var(--good); } .alog .k-says { color: var(--ink); } .alog .k-degraded { color: var(--warn); }
+  .alog time { color: var(--dim); font-family: var(--mono); margin-right: 6px; }
+
+  #pitch { grid-area: pitch; position: relative; background: #05070d; min-width: 0; min-height: 0; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(8,12,22,.82); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; font-weight: 700; letter-spacing: .06em; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  #banner.on { opacity: 1; }
+  #loading { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  #final { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5,7,13,.72); text-align: center; }
+  #final.on { display: flex; }
+  #final h1 { font-size: 34px; margin: 0 0 6px; } #final p { color: var(--muted); margin: 4px 0; font-size: 15px; }
+
+  #timeline { grid-area: time; background: var(--panel); position: relative; padding: 4px 12px 0; }
+  #timeline svg { width: 100%; height: 100%; display: block; }
+  #timeline text { fill: var(--muted); font: 10px -apple-system, "Segoe UI", sans-serif; }
+  #tip { position: fixed; z-index: 30; background: #0d111a; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; max-width: 320px; font-size: 12px; pointer-events: none; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #tip b { display: block; }
+
+  #start { position: fixed; inset: 0; z-index: 20; background: rgba(5,7,13,.86); display: none; align-items: center; justify-content: center; }
+  #start.on { display: flex; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; width: 820px; max-width: calc(100vw - 40px); }
+  .card h1 { margin: 0 0 2px; font-size: 22px; } .card > p { margin: 0 0 16px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .agentbox { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .agentbox h3 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+  label { display: block; color: var(--muted); font-size: 11px; margin: 8px 0 3px; letter-spacing: .04em; text-transform: uppercase; }
+  select, input[type=text], input[type=number] { width: 100%; background: #0d111a; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .unavail { color: var(--warn); font-size: 12px; margin-top: 6px; min-height: 16px; }
+  .foot { display: flex; align-items: flex-end; gap: 14px; margin-top: 14px; }
+  .foot > div { width: 150px; } .foot .grow { flex: 1; width: auto; }
+  #starterr { color: var(--bad); min-height: 18px; margin-top: 10px; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: linear-gradient(transparent, rgba(5,7,13,.92) 40%); font-size: 12px; opacity: .25; transition: opacity .2s; }
+  #pitch:hover #bar, #bar.keep { opacity: 1; }
+  #bar .btn { padding: 4px 10px; white-space: nowrap; } #bar select { width: auto; padding: 4px 6px; } #bar .grow { flex: 1; }
+  #rp { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; } #rptime { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+  #scrubwrap { position: relative; flex: 1; min-width: 80px; display: flex; align-items: center; } #scrub { width: 100%; margin: 0; padding: 0; border: 0; accent-color: var(--accent); background: none; }
+  #marks { position: absolute; left: 8px; right: 8px; top: -5px; height: 6px; pointer-events: none; } #marks i { position: absolute; width: 3px; height: 6px; border-radius: 1px; transform: translateX(-1px); }
+  .chk { display: flex; align-items: center; gap: 4px; margin: 0; text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  #vrec.on { color: var(--bad); border-color: var(--bad); }
+  #reclist { position: fixed; inset: 0; z-index: 21; background: rgba(5,7,13,.86); display: none; align-items: center; justify-content: center; } #reclist.on { display: flex; }
+  #reclist table { width: 100%; border-collapse: collapse; } #reclist td, #reclist th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12px; } #reclist th { color: var(--muted); font-weight: 600; }
+  #reclist tr.r { cursor: pointer; } #reclist tr.r:hover { background: var(--panel2); } #reclist .scroll { max-height: 56vh; overflow: auto; margin: 10px 0; }
+  body.export #app { display: block; } body.export header, body.export .side, body.export #timeline, body.export #bar, body.export #final, body.export #banner, body.export #loading { display: none !important; } body.export #pitch { position: fixed; inset: 0; }
+  a.btn { text-decoration: none; color: inherit; white-space: nowrap; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><span id="conn" title="Connection status"></span><span><b>Soccer Arena</b></span></div>
+    <div id="board">
+      <div class="tn h"><span id="n0">Home</span><img class="board-crest" id="bc0" alt="" hidden><span class="chip" id="c0"></span></div>
+      <div id="score">0 – 0</div>
+      <div class="tn"><span class="chip" id="c1"></span><img class="board-crest" id="bc1" alt="" hidden><span id="n1">Away</span></div>
+      <div id="clock">0'</div>
+    </div>
+    <div class="hright"><span id="phase"></span><b id="left" title="Real time remaining">–:––</b>
+      <button class="btn" id="analysis" aria-pressed="false">Analysis</button>
+      <details class="arena-tools"><summary>Match menu</summary><div><button class="btn" id="recs">Recordings</button><button class="btn" id="newmatch">New match</button><a class="btn" id="back" href="/">Home</a></div></details>
+    </div>
+  </header>
+  <section class="side" id="home"></section>
+  <main id="pitch"><canvas id="game"></canvas><div id="banner"></div><div id="loading"></div>
+    <div id="bar">
+      <span id="rp" class="hide"><button class="btn" id="rpplay" title="Play / pause (space)">▶</button>
+        <select id="rpspeed" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+        <span id="scrubwrap"><span id="marks"></span><input type="range" id="scrub" min="0" max="1000" value="0" step="1" /></span><span id="rptime">0:00 / 0:00</span></span>
+      <span class="grow"></span>
+      <select id="vq" title="Video quality"><option value="720p" title="1280×720, about 2.5 Mbit/s">720p</option><option value="1080p" title="1920×1080, about 5 Mbit/s">1080p</option></select>
+      <label class="chk" title="Burn the scoreboard and brain versions into the video"><input type="checkbox" id="vov" checked /> overlay</label>
+      <button class="btn" id="vrec" title="Record what you are watching to a WebM file">● Record</button>
+      <button class="btn hide" id="vexp" title="Export video: play the whole recording from the start and save it as a video file">Export video</button>
+    </div><div id="final"><div><h1 id="finalscore"></h1><p id="finalline"></p><p id="finalsub"></p></div></div></main>
+  <section class="side" id="away"></section>
+  <footer id="timeline"><svg id="tl" preserveAspectRatio="none"></svg></footer>
+</div>
+<div id="tip"></div>
+<div id="reclist"><div class="card"><h1>Recordings</h1><p>Choose a match to watch it again.</p><div class="scroll" id="recrows"></div><div class="foot"><div class="grow"></div><button class="btn" id="recclose">Close</button></div></div></div>
+<div id="start" class="setup-screen on">
+  <div class="setup-wrap">
+    <nav class="setup-nav" aria-label="AI match setup"><button class="setup-back" id="cancelstart">Back</button><ol class="setup-trail"><li>Home</li><li id="path-pick" aria-current="page">Agent vs Agent</li><li id="path-ready" hidden>Kickoff</li></ol></nav>
+    <div id="arena-picks">
+      <h1 tabindex="-1">Choose your clubs.</h1>
+      <div class="club-versus"><div id="cfg0"></div><span class="versus" aria-hidden="true">VS</span><div id="cfg1"></div></div>
+      <div class="club-selection-footer"><p class="ratings-note">Ratings are cosmetic.</p><button class="setup-primary" id="arena-next" disabled>Continue</button></div>
+    </div>
+    <div id="arena-ready" hidden>
+      <h1 tabindex="-1">Ready for kickoff?</h1>
+      <div class="review-versus" id="model-review"></div>
+      <div class="setup-panel">
+        <div class="setup-fields"><div class="setup-field"><label for="minutes">Match length in real minutes</label><input type="number" id="minutes" min="6" max="90" step="1" value="10" required></div></div>
+        <details class="setup-advanced"><summary>More match options</summary><label for="seed">Match seed</label><input type="text" id="seed" placeholder="Random" autocomplete="off"></details>
+      </div>
+      <div class="setup-actions"><p class="setup-note" id="startnotice"></p><button class="setup-primary" id="go">Kick off</button></div>
+    </div>
+    <p class="setup-error" id="starterr" role="alert"></p>
+  </div>
+</div>
+<script type="module" src="/src/arena/main.js"></script>
+</body>
+</html>

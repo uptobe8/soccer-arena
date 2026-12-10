@@ -1,0 +1,14 @@
+{
+  "id": "b_rr3_2",
+  "home": "openrouter/moonshotai/kimi-k3.1-pro",
+  "away": "codex/gpt-6.2-astra",
+  "seed": 2008,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 620.425,
+  "finishedAt": "2026-11-29T23:40:18.207Z"
+}

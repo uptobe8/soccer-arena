@@ -1,0 +1,17 @@
+{
+  "id": "pb_bl_opus-5.5",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "baseline",
+  "away": "claude/claude-opus-5-5",
+  "seed": 2016,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "prepSec": 192.006,
+  "wallSec": 895.558,
+  "finishedAt": "2026-11-30T00:43:37.124Z"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "bl_gpt-6.2-astra",
+  "home": "baseline",
+  "away": "codex/gpt-6.2-astra",
+  "seed": 2018,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 620.462,
+  "finishedAt": "2026-11-29T20:54:18.770Z"
+}

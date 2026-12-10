@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr2_2",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "codex/gpt-6.2-sol",
+  "away": "self-hosted/kimi-k3",
+  "seed": 2005,
+  "minutes": 10,
+  "score": [
+    2,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 191.739,
+  "wallSec": 821.724,
+  "finishedAt": "2026-11-30T00:14:58.519Z"
+}

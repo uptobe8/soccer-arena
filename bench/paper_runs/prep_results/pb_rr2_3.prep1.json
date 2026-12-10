@@ -1,0 +1,11 @@
+{
+  "id": "pb_rr2_3",
+  "team": 1,
+  "model": "claude/claude-sonnet-5-5",
+  "score": [
+    1,
+    0
+  ],
+  "versions": 3,
+  "liveVersion": 3
+}

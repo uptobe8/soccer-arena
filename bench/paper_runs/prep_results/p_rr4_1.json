@@ -1,0 +1,17 @@
+{
+  "id": "p_rr4_1",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "claude/claude-opus-5-5",
+  "away": "codex/gpt-6.2-astra",
+  "seed": 2010,
+  "minutes": 10,
+  "score": [
+    1,
+    3
+  ],
+  "reason": "fulltime",
+  "prepSec": 200.432,
+  "wallSec": 846.992,
+  "finishedAt": "2026-11-29T23:06:43.984Z"
+}

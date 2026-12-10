@@ -1,0 +1,14 @@
+{
+  "id": "b_bl_sonnet-5.5",
+  "home": "baseline",
+  "away": "claude/claude-sonnet-5-5",
+  "seed": 2017,
+  "minutes": 10,
+  "score": [
+    0,
+    2
+  ],
+  "reason": "fulltime",
+  "wallSec": 628.941,
+  "finishedAt": "2026-11-30T00:00:58.856Z"
+}

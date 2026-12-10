@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr1_1",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "self-hosted/kimi-k3",
+  "away": "claude/claude-opus-5-5",
+  "seed": 2001,
+  "minutes": 10,
+  "score": [
+    2,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 191.751,
+  "wallSec": 821.833,
+  "finishedAt": "2026-11-30T00:14:58.615Z"
+}

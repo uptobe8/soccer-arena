@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Soccer Arena, please cite the paper below."
+title: "Soccer Arena: Benchmarking LLM Agents That Live-Code Under a Running Clock"
+type: software
+authors:
+  - family-names: Jain
+    given-names: Neham
+  - family-names: Pokharna
+    given-names: Anushk
+url: "https://nehamjain10.github.io/soccer-arena/"
+repository-code: "https://github.com/nehamjain10/soccer-arena"
+license: MIT
+date-released: 2026-11-30
+keywords: [benchmark, LLM agents, real-time, code generation, football, multi-agent]
+preferred-citation:
+  type: article
+  title: "Soccer Arena: Benchmarking LLM Agents That Live-Code Under a Running Clock"
+  authors:
+    - family-names: Jain
+      given-names: Neham
+    - family-names: Pokharna
+      given-names: Anushk
+  year: 2026
+  url: "https://nehamjain10.github.io/soccer-arena/"

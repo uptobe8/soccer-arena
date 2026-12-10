@@ -1,0 +1,14 @@
+{
+  "id": "rr1_3",
+  "home": "codex/gpt-6.2-astra",
+  "away": "codex/gpt-6.2-sol",
+  "seed": 2003,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 620.948,
+  "finishedAt": "2026-11-29T20:33:27.137Z"
+}

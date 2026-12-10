@@ -1,0 +1,14 @@
+{
+  "id": "bl_opus-5.5",
+  "home": "claude/claude-opus-5-5",
+  "away": "baseline",
+  "seed": 2016,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 620.51,
+  "finishedAt": "2026-11-29T20:54:17.891Z"
+}

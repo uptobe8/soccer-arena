@@ -1,0 +1,24 @@
+\section{The \name{} Environment}
+\label{sec:env}
+
+\paragraph{Simulation.} \name{} runs on a deterministic, 60\,Hz, 11-a-side football simulator written in plain JavaScript. It models ball flight with drag, Magnus curl and bounce, player acceleration and turning limits, first touch, tackles and duels, keepers with dive reach, offside, fouls, cards and every restart (kick-offs, throw-ins, corners, goal kicks, free kicks and penalties). The same simulator powers a playable browser game; only the arena layer described below is specific to the benchmark. A match lasts 90 simulated minutes compressed into $T$ real minutes; we use $T{=}10$ throughout. The two teams use fixed, fictional rosters with different attribute profiles (``Blaugrana FC'' at home, ``Los Blancos CF'' away). The sides are not symmetric, so we balance sides in the schedule and measure the side effect with no-agent controls (\S\ref{sec:setup}).
+
+\paragraph{The agent's job: live-coding a team policy.} Each agent is the ``head coach and sole programmer'' of one team. It controls its eleven players \emph{only} through a JavaScript \emph{brain}: a single source file that defines \texttt{decide(view)}. The brain is called 10 times a second and returns per-player orders (\texttt{moveTo}, \texttt{holdShape}, \texttt{press}, \texttt{chase}, \texttt{mark}, \texttt{pass}, \texttt{shoot}, \texttt{dribble}, \texttt{shield}, \texttt{clear}, \texttt{auto}). Both teams start from the same 173-line baseline brain, a readable heuristic policy with a \texttt{TUNE} table of pressing, passing and shooting parameters. Physics, rules and low-level skills are fixed and shared. Players without an order are played by the simulator's built-in AI, so a brain can specialise without having to handle every case.
+
+\paragraph{Real time, no pauses.} The match never pauses. Roughly every 30\,s of real time the agent gets a \emph{round}: a fresh statistics digest plus its live source code. It may call \texttt{submit\_brain} with a complete new file, call \texttt{get\_digest} or \texttt{get\_current\_code}, call \texttt{run\_python} for analysis, or explicitly decline to change anything. A submission is validated off-line, first syntax and then a 6\,s self-play smoke test under the same CPU budget. If it passes, it is hot-swapped into the live match within a fraction of a second; if not, the error comes back to the agent. Thinking time is therefore part of the benchmark: a model that deliberates for a minute plays that minute with its old code.
+
+\paragraph{Feedback digest.} The digest is the agent's main sensor. It is a JSON object with:
+\begin{itemize}
+  \item score and time;
+  \item rolling statistics since the last digest, since the agent's last code swap, and over the whole match (possession, territory, pass completion, shots, xG, turnovers by zone, and chances created and conceded by type: through ball, cross, counter, set piece, long ball, open play);
+  \item a positional profile of the opponent (heat map, average line height in and out of possession, width, nearest-presser distance);
+  \item a log of recent events;
+  \item the agent's own sandbox incidents (exceptions, timeouts, rejected submissions, rollbacks).
+\end{itemize}
+The agent never sees the opponent's code, only how the opponent plays.
+
+\paragraph{Private analysis workspace.} Each agent also has a sandboxed Python workspace (pandas, numpy, scipy, scikit-learn, statsmodels and matplotlib; no network; 45\,s per call). It holds 10\,Hz tracking data of every player and the ball in the agent's own frame of reference, the event log, the agent's own brain's orders, and all of its brain versions. Whether and how a model uses this tool is itself a behavioural signal.
+
+\paragraph{Sandbox and limits.} Each brain runs in an isolated V8 context with an average budget of 4\,ms and a hard limit of 20\,ms per decision, 64\,KB of code and 64\,MB of memory. A brain that keeps exceeding the budget, throws, or returns invalid orders is rolled back to the last version that proved good. Submissions are limited to one every 5 simulated seconds. Both agents receive the same system prompt, differing only in the team name. Its tool section includes the full brain API reference and the baseline source (Appendix~\ref{app:prompt}).
+
+\paragraph{What is measured.} Every match records its result and the expected goals (xG) of both sides, computed from shot location and context. Because a ten-minute match is short and football is low-scoring, we rank primarily by xG and report results as a secondary measure. \S\ref{sec:luck} shows why. We further log every round's latency and token usage, every submitted, accepted and rejected brain version with the agent's own note explaining it, and the full source of every version.

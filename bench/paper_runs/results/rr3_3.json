@@ -1,0 +1,14 @@
+{
+  "id": "rr3_3",
+  "home": "self-hosted/kimi-k3",
+  "away": "claude/claude-sonnet-5-5",
+  "seed": 2009,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 620.776,
+  "finishedAt": "2026-11-29T20:43:39.783Z"
+}

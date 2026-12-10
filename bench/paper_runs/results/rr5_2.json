@@ -1,0 +1,14 @@
+{
+  "id": "rr5_2",
+  "home": "codex/gpt-6.2-astra",
+  "away": "self-hosted/kimi-k3",
+  "seed": 2014,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "wallSec": 611.84,
+  "finishedAt": "2026-11-29T20:43:56.992Z"
+}

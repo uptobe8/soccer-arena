@@ -1,0 +1,11 @@
+{
+  "id": "pb_rr3_2",
+  "team": 0,
+  "model": "openrouter/moonshotai/kimi-k3.1-pro",
+  "score": [
+    1,
+    0
+  ],
+  "versions": 3,
+  "liveVersion": 3
+}

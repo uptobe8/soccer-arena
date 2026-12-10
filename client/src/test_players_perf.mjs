@@ -1,0 +1,26 @@
+import * as THREE from 'three';
+import { readFile } from 'node:fs/promises';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createAnimator, prepareClip, mirrorClip } from './animation.js';
+import { CameraRig } from './camera.js';
+const parse = async path => { const b = await readFile(new URL('../public/'+path,import.meta.url)); const n=b.readUInt32LE(12), json=JSON.parse(b.subarray(20,20+n).toString()); delete json.images; delete json.textures; delete json.samplers; delete json.extensionsUsed; delete json.extensionsRequired; json.materials=[]; for(const mesh of json.meshes||[]) for(const prim of mesh.primitives) delete prim.material; const raw=Buffer.from(JSON.stringify(json)); const pad=Buffer.alloc((4-raw.length%4)%4,32); const chunk=Buffer.concat([raw,pad]); const tail=b.subarray(20+n); const out=Buffer.alloc(20+chunk.length+tail.length); b.copy(out,0,0,12);out.writeUInt32LE(out.length,8);out.writeUInt32LE(chunk.length,12);out.writeUInt32LE(0x4e4f534a,16);chunk.copy(out,20);tail.copy(out,20+chunk.length); return new GLTFLoader().parseAsync(out.buffer.slice(out.byteOffset,out.byteOffset+out.byteLength),''); };
+const manifest=JSON.parse(await readFile(new URL('../public/assets/manifest.json',import.meta.url)));
+const model=await parse(manifest.players[0].model), motion=await parse('assets/players/football_motion.glb');
+const entry={scene:model.scene,baseScale:.01,role:'outfield',clips:{},processed:new Map()};
+for(const [name, meta] of Object.entries(manifest.players[0].anims)) if(meta.file.endsWith('football_motion.glb')) entry.clips[name]={...meta, clip:motion.animations[meta.clip],v:meta.speed,foot:meta.contactFoot};
+const assets={getClip(e,n,f,mirror){const c=e.clips[n]; if(!c?.clip)return null; const k=n+mirror;if(!e.processed.has(k)){let clip=prepareClip(c.clip,e.scene);if(mirror)clip=mirrorClip(clip);e.processed.set(k,{...c,clip});}return e.processed.get(k)}};
+const players=Array.from({length:22},(_,i)=>({x:(i%11-5)*8,z:i<11?-12:12,vx:4,vz:0,facing:0,anim:'jog',animT:0,stamina:1}));
+const camera=new THREE.PerspectiveCamera(20,16/9,.5,700); const rig=new CameraRig(camera);rig.update({ball:{x:0,z:0,vx:0,vz:0}},1/60,null); camera.updateMatrixWorld();
+const matrix=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); const f=new THREE.Frustum().setFromProjectionMatrix(matrix);const inside=players.filter(p=>f.intersectsSphere(new THREE.Sphere(new THREE.Vector3(p.x,1,p.z),3))).length;
+const anim=players.map(()=>createAnimator({assets,entry,kit:{}})); const ball={x:0,y:.11,z:0};
+for(let i=0;i<50;i++) for(let j=0;j<22;j++) anim[j].update(1/60,{...players[j],ball,time:i/60,phase:'play'});
+const t=performance.now();for(let i=0;i<300;i++)for(let j=0;j<22;j++)anim[j].update(1/60,{...players[j],ball,time:i/60,phase:'play'});console.log('baseline all 22 real rig:',((performance.now()-t)/300).toFixed(3),'ms/frame; broadcast visible:',inside);
+const { Players } = await import('./players.js');
+const scene=new THREE.Scene(), root=new THREE.Group();scene.add(root);
+const makeMesh=()=>({visible:false,position:new THREE.Vector3(),scale:new THREE.Vector3(1,1,1),rotation:{},material:{color:{set(){}},opacity:1}});
+const mgr=Object.create(Players.prototype); Object.assign(mgr,{scene,root,items:new Map(),touches:new Map(),duels:new Map(),time:0,flash:0,labelPos:new THREE.Vector3(),ring:makeMesh(),arrow:makeMesh(),blobs:{update(){}},frustum:new THREE.Frustum(),cameraMatrix:new THREE.Matrix4(),cullSphere:new THREE.Sphere(new THREE.Vector3(),6)});
+players.forEach((p,i)=>{p.id=i;p.num=i+1;p.team=i<11?0:1;p.controlled=i===0;p.cards=0; const an=anim[i], original=an.update.bind(an); an.calls=0; an.update=(...args)=>{an.calls++;original(...args)}; mgr.items.set(i,{an,num:p.num});root.add(an.object)});
+const view={players,ball:{...ball,owner:10},phase:'play',t:0};
+function bench(cull){ scene.userData.playerCamera=cull?camera:null; let begin=performance.now();for(let i=0;i<360;i++){view.t+=1/60;mgr.update(view,1/60,0);scene.updateMatrixWorld();}return (performance.now()-begin)/360; }
+bench(false); const base=bench(false); bench(true); const optimized=bench(true); console.log(`full player update+scene traversal baseline ${base.toFixed(3)} ms/frame; culled ${optimized.toFixed(3)} ms/frame; ${(100*(base-optimized)/base).toFixed(1)}% saved; attached ${root.children.length}/22`);
+const before=anim.map(a=>a.calls); view.t+=1/60; mgr.duels.set(21,{side:1,t:view.t}); players[10].anim='shoot';players[10].strike='driven';players[10].contactT=.18;players[10].animT=.15;mgr.update(view,1/60,0); if(anim[0].calls!==before[0]+1 || anim[10].calls!==before[10]+1 || anim[21].calls!==before[21]+1) throw Error('action priority failed'); if (!anim[10].active) throw Error('ball action missing'); console.log('controlled, ball action and duel updated immediately; strike active');

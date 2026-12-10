@@ -1,0 +1,14 @@
+{
+  "id": "b_rr4_1",
+  "home": "codex/gpt-6.2-astra",
+  "away": "claude/claude-opus-5-5",
+  "seed": 2010,
+  "minutes": 10,
+  "score": [
+    1,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 628.934,
+  "finishedAt": "2026-11-29T23:50:38.551Z"
+}

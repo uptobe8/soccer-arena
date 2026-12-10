@@ -1,0 +1,14 @@
+{
+  "id": "bl_kimi-k3",
+  "home": "baseline",
+  "away": "self-hosted/kimi-k3",
+  "seed": 2021,
+  "minutes": 10,
+  "score": [
+    1,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 629.046,
+  "finishedAt": "2026-11-29T20:54:44.616Z"
+}

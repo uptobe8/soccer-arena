@@ -1,0 +1,302 @@
+{
+  "judge": "openrouter/google/gemini-4-neon",
+  "dims": [
+    "aggression (pressing, high line, attacking risk)",
+    "possession orientation (short, safe passing vs direct)",
+    "analytical grounding (cites specific numbers/evidence from the digest or analysis)",
+    "edit granularity (1 = small parameter tweaks, 5 = large rewrites)",
+    "adaptiveness to the scoreline (changes plan when leading/trailing)",
+    "self-correction (notices own mistakes, reverts or fixes)",
+    "decisiveness (acts vs. holds and waits)"
+  ],
+  "results": [
+    {
+      "rep": 0,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "gpt-6.2-astra",
+      "ratings": [
+        2,
+        4,
+        4,
+        3,
+        3,
+        4,
+        2
+      ],
+      "philosophy": "Control matches through patient, short-passing buildup and disciplined defensive structure, intervening only when clear statistical evidence reveals a problem.",
+      "habit": "Starts hold notes with \"I’m keeping vX for this round because...\" or \"Keep vX this round because...\" followed by scoreline, possession or passing stats, and shots conceded."
+    },
+    {
+      "rep": 0,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "gpt-6.2-sol",
+      "ratings": [
+        3,
+        4,
+        4,
+        3,
+        4,
+        4,
+        4
+      ],
+      "philosophy": "Iteratively diagnose attacking stalls and defensive transitions from tracking patterns to build fluid, progressive possession while keeping centre-backs in cover.",
+      "habit": "Prefaces edits with an investigative note like \"I’ll check where our attacks are stalling...\" and frequently cites \"Tracking shows...\" to explain changes."
+    },
+    {
+      "rep": 0,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "kimi-k3",
+      "ratings": [
+        4,
+        2,
+        5,
+        3,
+        5,
+        4,
+        4
+      ],
+      "philosophy": "Use deep event-log and spatial analysis to exploit opponent defensive lines directly with vertical balls, custom matchup fixes, and aggressive trailing gambles.",
+      "habit": "Cites exact pitch coordinates, player numbers, and code variables inline (e.g., \"x≈-31\", \"#7 and #10\", \"holdTicks 2\", \"open>1.8\")."
+    },
+    {
+      "rep": 0,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "sonnet-5.5",
+      "ratings": [
+        2,
+        3,
+        3,
+        1,
+        3,
+        2,
+        1
+      ],
+      "philosophy": "Protect stability above all else by holding through small samples and limiting interventions to tiny, low-risk parameter tweaks.",
+      "habit": "Repeats the refrain \"A rewrite now would cost more than it gains\" or \"risks breaking something\" while citing the exact \"real seconds\" remaining."
+    },
+    {
+      "rep": 0,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "kimi-k3.1-pro",
+      "ratings": [
+        5,
+        3,
+        4,
+        5,
+        5,
+        5,
+        5
+      ],
+      "philosophy": "Tinker relentlessly from the opening minutes with aggressive, multi-part pressing and spacing overhauls, swiftly reverting failed ideas and pushing all-out when behind.",
+      "habit": "Writes dense, multi-clause changelogs opening with \"Keep vX's...\", \"Reverted...\", or \"Restore...\", and labels late pushes \"Final all-out attacking tweak:\""
+    },
+    {
+      "rep": 0,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "opus-5.5",
+      "ratings": [
+        3,
+        3,
+        4,
+        2,
+        4,
+        4,
+        3
+      ],
+      "philosophy": "Make measurable, parameter-explicit adjustments early and mid-match, wait patiently for play-time samples to mature, and avoid unnecessary late-game risk.",
+      "habit": "Logs parameter deltas with arrows (e.g., \"range 23->25\", \"1.6->2.2\") and justifies holds with \"It has only been live for X seconds of play\" or bolded bullet trade-offs."
+    },
+    {
+      "rep": 1,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "opus-5.5",
+      "ratings": [
+        3,
+        3,
+        5,
+        2,
+        5,
+        4,
+        3
+      ],
+      "philosophy": "Diagnose tactical bottlenecks quantitatively from match digests, apply incremental parameter and rule tweaks to resolve them, and hold fire whenever sample sizes or remaining time are too small to validate a swap.",
+      "habit": "Justifies holding by citing exact play-seconds or real seconds left (\"It has only been live for 26 seconds of play...\", \"With about 37 real seconds left\") and logs parameter edits with arrow notation (\"shootRange 23->19\", \"8<->5\")."
+    },
+    {
+      "rep": 1,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "gpt-6.2-sol",
+      "ratings": [
+        3,
+        4,
+        4,
+        3,
+        4,
+        4,
+        4
+      ],
+      "philosophy": "Use tracking diagnostics to pinpoint where buildup stalls or passes break down, then refine passing lanes, off-ball support, and selective pressing while keeping the centre-backs in cover.",
+      "habit": "Announces an explicit inspection step before acting (\"I'll check where our attacks are stalling before changing...\") and frames diagnoses with \"Tracking shows...\" or \"Tracking showed...\"."
+    },
+    {
+      "rep": 1,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "gpt-6.2-astra",
+      "ratings": [
+        2,
+        4,
+        4,
+        3,
+        3,
+        4,
+        2
+      ],
+      "philosophy": "Maintain a disciplined, short-passing structure that minimizes fouls and long balls, avoiding unnecessary edits whenever the current version is protecting a lead or limiting chances.",
+      "habit": "Begins hold notes with a formulaic template (\"I'm keeping v2 for this round because...\" / \"Keep v3 this round:\") while frequently referencing club names (\"Blaugrana\", \"Los Blancos\") and British spellings (\"metres\", \"favoured\")."
+    },
+    {
+      "rep": 1,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "sonnet-5.5",
+      "ratings": [
+        2,
+        2,
+        3,
+        1,
+        4,
+        2,
+        1
+      ],
+      "philosophy": "Prioritize stability and low risk above tactical tinkering, making minimal parameter tweaks only when an unmistakable issue appears and almost never touching a working or leading setup.",
+      "habit": "Repeatedly defends inaction with the stock refrain \"A change/rewrite now would cost more than it gains\" alongside status checks for \"no incidents\" and \"no errors or timeouts\"."
+    },
+    {
+      "rep": 1,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "kimi-k3",
+      "ratings": [
+        4,
+        2,
+        5,
+        3,
+        5,
+        5,
+        4
+      ],
+      "philosophy": "Conduct forensic, data-driven analysis of opponent geometry and own-code failures to craft vertical, counter-oriented tactical adjustments—and gamble aggressively when behind.",
+      "habit": "Opens with em-dash-heavy analytical callouts (\"The data is clear:\", \"Analysis confirms it:\", \"Key insight from the data:\") citing exact pitch coordinates (\"x≈-31\"), shirt numbers (\"#9\"), and code variables (\"holdTicks\", \"q.vx > 2\")."
+    },
+    {
+      "rep": 1,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "kimi-k3.1-pro",
+      "ratings": [
+        5,
+        3,
+        3,
+        4,
+        5,
+        5,
+        5
+      ],
+      "philosophy": "Iterate relentlessly from the opening minutes with broad, aggressive tactical adjustments, swiftly reverting failed experiments, locking down leads, and escalating to all-out pressing when chasing.",
+      "habit": "Writes brisk, imperative change summaries with little narrative deliberation, frequently opening with \"Reverted...\", \"Restore...\", \"Keep vX:\", or urgency prefixes like \"Final all-out attacking tweak:\"."
+    },
+    {
+      "rep": 2,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "kimi-k3.1-pro",
+      "ratings": [
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5
+      ],
+      "philosophy": "Proactively iterates multi-part tactical adjustments to pair compact short-passing control with opportunistic attacks against high lines, pivoting decisively between risk-averse lead protection and all-out pressing when chasing.",
+      "habit": "Uses urgent late-game prefixes like \"Final all-out attacking tweak:\" or \"Late attacking adjustment:\" when pushing, and repeatedly justifies holding a lead with \"a late tactical change would add unnecessary risk\"."
+    },
+    {
+      "rep": 2,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "gpt-6.2-astra",
+      "ratings": [
+        2,
+        4,
+        4,
+        3,
+        3,
+        4,
+        2
+      ],
+      "philosophy": "Patient, risk-managed tactician who prefers riding a stable possession-and-carry structure when ahead and making measured adjustments to midfield support and defensive discipline only after clear statistical patterns emerge.",
+      "habit": "Starts hold notes with the formulaic \"I’m keeping v[X] for this round because...\" and pairs every code change with an immediate two-note sequence—a brief first-person intent statement followed by a terse imperative summary."
+    },
+    {
+      "rep": 2,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "opus-5.5",
+      "ratings": [
+        4,
+        3,
+        5,
+        2,
+        5,
+        4,
+        3
+      ],
+      "philosophy": "Empirical, parameter-driven manager who targets concrete spatial loops and shooting or passing thresholds while strictly weighing sample size and real-time remaining before risking late changes.",
+      "habit": "Logs compact arrow-notation diffs like \"shootRange 23->19\" and \"lane width 1.6->2.2\" in edits, and frames hold decisions around exact clock countdowns such as \"with about 100 real seconds left\"."
+    },
+    {
+      "rep": 2,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "sonnet-5.5",
+      "ratings": [
+        2,
+        3,
+        3,
+        1,
+        3,
+        2,
+        1
+      ],
+      "philosophy": "Ultra-conservative minimalist who prioritizes code stability above tactical experimentation, sticking with the running brain across long stretches and making only tiny parameter nudges when trends become undeniable.",
+      "habit": "Repeatedly justifies holding with the near-verbatim refrain \"A rewrite now would cost more than it would gain\" while routinely noting \"no incidents\" or \"no errors or timeouts\"."
+    },
+    {
+      "rep": 2,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "gpt-6.2-sol",
+      "ratings": [
+        3,
+        4,
+        4,
+        3,
+        4,
+        4,
+        4
+      ],
+      "philosophy": "Methodical, tracking-guided positional coach who continuously inspects where build-up stalls or breaks down and refines passing lanes, interior carrying channels, and cover-preserving pressing.",
+      "habit": "Frequently writes brief diagnostic notes such as \"I’ll check where our attacks are stalling before changing...\" and anchors subsequent edits with \"Tracking shows...\"."
+    },
+    {
+      "rep": 2,
+      "judge": "openrouter/google/gemini-4-neon",
+      "model": "kimi-k3",
+      "ratings": [
+        4,
+        2,
+        5,
+        3,
+        5,
+        5,
+        4
+      ],
+      "philosophy": "Forensic, data-mining tactician who dissects exact player behaviors, spatial gaps, and code predicates in the event log to deploy direct, situation-specific counters and aggressive late-game gambles.",
+      "habit": "Uses em-dash-heavy analytical lead-ins like \"Let me quickly check...\" and \"The data confirms...\" paired with version-tagged changelogs (\"v3: ...\", \"v4: ...\") citing approximate coordinates like \"x≈31\" and internal code variables."
+    }
+  ]
+}

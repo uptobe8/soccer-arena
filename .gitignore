@@ -1,0 +1,9 @@
+node_modules/
+client/dist/
+assets-src/
+.DS_Store
+*.log
+client/dist-arena/
+recordings/
+.gstack/
+deploy/pages/out/

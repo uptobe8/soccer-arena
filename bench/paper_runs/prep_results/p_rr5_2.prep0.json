@@ -1,0 +1,11 @@
+{
+  "id": "p_rr5_2",
+  "team": 0,
+  "model": "codex/gpt-6.2-astra",
+  "score": [
+    1,
+    0
+  ],
+  "versions": 2,
+  "liveVersion": 2
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Player Viewer</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22cc; --fg:#e6edf3; --muted:#8b949e; --accent:#3fb950; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; overflow:hidden; }
+  #ui { position:fixed; top:16px; left:16px; background:var(--panel); padding:12px 14px; border-radius:10px; backdrop-filter:blur(6px); max-width:calc(100vw - 60px); }
+  #ui label { display:block; color:var(--muted); font-size:12px; margin-top:8px; }
+  select, button { background:#21262d; color:var(--fg); border:1px solid #30363d; border-radius:6px; padding:6px 8px; font:inherit; }
+  #players { display:flex; flex-wrap:wrap; gap:6px; }
+  #players button.on { border-color:var(--accent); color:var(--accent); }
+  #anims { display:flex; flex-wrap:wrap; gap:4px; max-width:420px; }
+  #anims button.on { background:var(--accent); color:#000; }
+  #info { color:var(--muted); font-size:12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <strong>Player Viewer</strong>
+  <label>Player</label><div id="players"></div>
+  <label>Animation</label><div id="anims"></div>
+  <label>Speed <input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"> <span id="sv">1.0×</span></label>
+  <div id="info">Drag to orbit · scroll to zoom</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2430);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(1.6, 1.4, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0);
+controls.enableDamping = true;
+
+const key = new THREE.DirectionalLight(0xfff2e0, 3);
+key.position.set(3, 6, 4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fc4ff, 1.5); rim.position.set(-4, 3, -4); scene.add(rim);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ color: 0x2f6b2f, roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const loader = new GLTFLoader();
+const cache = new Map();
+const load = (url) => { if (!cache.has(url)) cache.set(url, loader.loadAsync(url)); return cache.get(url); };
+
+const manifest = await (await fetch('assets/manifest.json')).json();
+let current = null, mixer = null, action = null, speed = 1;
+const clock = new THREE.Clock();
+const $ = (id) => document.getElementById(id);
+
+// mirror a clip left<->right (for one-sided GK dives)
+function mirrorClip(clip) {
+  const swap = (n) => n.replace(/Left/g, '\u0000').replace(/Right/g, 'Left').replace(/\u0000/g, 'Right');
+  const tracks = clip.tracks.map((t) => {
+    const tr = t.clone();
+    const [node, prop] = tr.name.split('.');
+    tr.name = swap(node) + '.' + prop;
+    const v = tr.values;
+    if (prop === 'quaternion') for (let i = 0; i < v.length; i += 4) { v[i + 1] = -v[i + 1]; v[i + 2] = -v[i + 2]; }
+    else if (prop === 'position') for (let i = 0; i < v.length; i += 3) v[i] = -v[i];
+    return tr;
+  });
+  return new THREE.AnimationClip(clip.name + '_mirror', clip.duration, tracks);
+}
+
+async function showPlayer(p) {
+  document.querySelectorAll('#players button').forEach((b) => b.classList.toggle('on', b.dataset.id === p.id));
+  if (current) scene.remove(current);
+  $('info').textContent = 'Loading ' + p.id + '…';
+  const gltf = await load(p.model);
+  current = gltf.scene;
+  current.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  current.scale.setScalar(p.scale || 1);
+  current.rotation.y = p.rotationY || 0;
+  scene.add(current);
+  mixer = new THREE.AnimationMixer(current);
+  const box = $('anims'); box.innerHTML = '';
+  for (const [k, a] of Object.entries(p.anims)) {
+    const b = document.createElement('button'); b.textContent = k;
+    b.onclick = () => playAnim(k, a, b);
+    box.appendChild(b);
+  }
+  const first = box.querySelector('button');
+  if (first) first.click();
+}
+
+async function playAnim(k, a, btn) {
+  document.querySelectorAll('#anims button').forEach((b) => b.classList.toggle('on', b === btn));
+  const g = await load(a.file);
+  let clip = g.animations[a.clip ?? 0];
+  if (!clip) { $('info').textContent = 'Missing clip for ' + k; return; }
+  if (a.mirrorX) clip = mirrorClip(clip);
+  const next = mixer.clipAction(clip);
+  next.reset(); next.setLoop(THREE.LoopRepeat); next.timeScale = (a.timeScale || 1);
+  next.play();
+  if (action && action !== next) action.crossFadeTo(next, 0.25, false);
+  action = next;
+  $('info').textContent = `${k} · ${clip.duration.toFixed(2)}s` + (a.contact ? ` · foot contact ${a.contact}s` : '') + (a.rootMotion ? ' · root motion' : '');
+}
+
+const pbox = $('players');
+for (const p of manifest.players) {
+  const b = document.createElement('button'); b.textContent = p.id; b.dataset.id = p.id;
+  b.onclick = () => showPlayer(p); pbox.appendChild(b);
+}
+$('speed').oninput = (e) => { speed = +e.target.value; $('sv').textContent = speed.toFixed(2) + '×'; };
+showPlayer(manifest.players[0]);
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); mixer?.update(dt * speed); controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+{
+  "_help": "Edit names, shirt numbers, colours. Crests: drop home.png / away.png in assets/crests/. Colours are CSS hex. The first eleven entries start. Later entries are substitutes. Pace, shooting, strength and dribbling use a 1–99 scale.",
+  "teams": [
+    {
+      "name": "Blaugrana FC",
+      "short": "BLA",
+      "colors": {
+        "primary": "#2f66e0",
+        "secondary": "#c42a4a",
+        "shorts": "#14285e",
+        "socks": "#8c1c3a",
+        "gk": "#e8c21a"
+      },
+      "crest": "assets/crests/home.png",
+      "players": [
+        {
+          "name": "Tomas Verell",
+          "num": 1,
+          "role": "GK",
+          "attributes": {
+            "pace": 58,
+            "shooting": 31,
+            "strength": 88,
+            "dribbling": 62
+          }
+        },
+        {
+          "name": "Marco Delgrano",
+          "num": 2,
+          "role": "DF",
+          "attributes": {
+            "pace": 84,
+            "shooting": 53,
+            "strength": 73,
+            "dribbling": 77
+          }
+        },
+        {
+          "name": "Iker Santalle",
+          "num": 3,
+          "role": "DF",
+          "attributes": {
+            "pace": 64,
+            "shooting": 43,
+            "strength": 94,
+            "dribbling": 59
+          }
+        },
+        {
+          "name": "Pau Ferrandez",
+          "num": 4,
+          "role": "DF",
+          "attributes": {
+            "pace": 72,
+            "shooting": 49,
+            "strength": 89,
+            "dribbling": 65
+          }
+        },
+        {
+          "name": "Jordi Alcover",
+          "num": 5,
+          "role": "DF",
+          "attributes": {
+            "pace": 89,
+            "shooting": 57,
+            "strength": 70,
+            "dribbling": 81
+          }
+        },
+        {
+          "name": "Xavi Montell",
+          "num": 6,
+          "role": "MF",
+          "attributes": {
+            "pace": 78,
+            "shooting": 77,
+            "strength": 74,
+            "dribbling": 86
+          }
+        },
+        {
+          "name": "Andres Valdemar",
+          "num": 7,
+          "role": "FW",
+          "attributes": {
+            "pace": 94,
+            "shooting": 79,
+            "strength": 65,
+            "dribbling": 94
+          }
+        },
+        {
+          "name": "Pedro Gallardi",
+          "num": 8,
+          "role": "MF",
+          "attributes": {
+            "pace": 73,
+            "shooting": 66,
+            "strength": 88,
+            "dribbling": 77
+          }
+        },
+        {
+          "name": "Leo Marquesa",
+          "num": 9,
+          "role": "FW",
+          "attributes": {
+            "pace": 80,
+            "shooting": 94,
+            "strength": 87,
+            "dribbling": 83
+          }
+        },
+        {
+          "name": "Dani Ortuno",
+          "num": 10,
+          "role": "MF",
+          "attributes": {
+            "pace": 82,
+            "shooting": 83,
+            "strength": 68,
+            "dribbling": 91
+          }
+        },
+        {
+          "name": "Rafa Beltrane",
+          "num": 11,
+          "role": "FW",
+          "attributes": {
+            "pace": 91,
+            "shooting": 86,
+            "strength": 70,
+            "dribbling": 89
+          }
+        },
+        {
+          "num": 12,
+          "name": "Mateo Soler",
+          "role": "GK",
+          "attributes": {
+            "pace": 62,
+            "shooting": 30,
+            "strength": 82,
+            "dribbling": 58
+          }
+        },
+        {
+          "num": 13,
+          "name": "Dídac Riera",
+          "role": "DF",
+          "attributes": {
+            "pace": 71,
+            "shooting": 47,
+            "strength": 91,
+            "dribbling": 62
+          }
+        },
+        {
+          "num": 14,
+          "name": "Bruno Estell",
+          "role": "DF",
+          "attributes": {
+            "pace": 88,
+            "shooting": 56,
+            "strength": 70,
+            "dribbling": 78
+          }
+        },
+        {
+          "num": 15,
+          "name": "Abel Rosell",
+          "role": "MF",
+          "attributes": {
+            "pace": 75,
+            "shooting": 72,
+            "strength": 85,
+            "dribbling": 81
+          }
+        },
+        {
+          "num": 16,
+          "name": "Oriol Nadal",
+          "role": "MF",
+          "attributes": {
+            "pace": 82,
+            "shooting": 80,
+            "strength": 68,
+            "dribbling": 90
+          }
+        },
+        {
+          "num": 17,
+          "name": "Teo Brugués",
+          "role": "FW",
+          "attributes": {
+            "pace": 96,
+            "shooting": 75,
+            "strength": 64,
+            "dribbling": 85
+          }
+        },
+        {
+          "num": 18,
+          "name": "Nico Vidal",
+          "role": "FW",
+          "attributes": {
+            "pace": 75,
+            "shooting": 92,
+            "strength": 94,
+            "dribbling": 72
+          }
+        }
+      ]
+    },
+    {
+      "name": "Los Blancos CF",
+      "short": "BLC",
+      "colors": {
+        "primary": "#f4f4f4",
+        "secondary": "#f4f4f4",
+        "shorts": "#f4f4f4",
+        "socks": "#f4f4f4",
+        "gk": "#2c9a5a"
+      },
+      "crest": "assets/crests/away.png",
+      "players": [
+        {
+          "name": "Iván Casterra",
+          "num": 1,
+          "role": "GK",
+          "attributes": {
+            "pace": 58,
+            "shooting": 31,
+            "strength": 88,
+            "dribbling": 62
+          }
+        },
+        {
+          "name": "Nacho Brenes",
+          "num": 2,
+          "role": "DF",
+          "attributes": {
+            "pace": 84,
+            "shooting": 53,
+            "strength": 73,
+            "dribbling": 77
+          }
+        },
+        {
+          "name": "Sergio Valtierra",
+          "num": 3,
+          "role": "DF",
+          "attributes": {
+            "pace": 64,
+            "shooting": 43,
+            "strength": 94,
+            "dribbling": 59
+          }
+        },
+        {
+          "name": "Raul Mendoza",
+          "num": 4,
+          "role": "DF",
+          "attributes": {
+            "pace": 72,
+            "shooting": 49,
+            "strength": 89,
+            "dribbling": 65
+          }
+        },
+        {
+          "name": "Dario Peñalver",
+          "num": 5,
+          "role": "DF",
+          "attributes": {
+            "pace": 89,
+            "shooting": 57,
+            "strength": 70,
+            "dribbling": 81
+          }
+        },
+        {
+          "name": "Luka Torrens",
+          "num": 6,
+          "role": "MF",
+          "attributes": {
+            "pace": 78,
+            "shooting": 77,
+            "strength": 74,
+            "dribbling": 86
+          }
+        },
+        {
+          "name": "Toni Kravel",
+          "num": 7,
+          "role": "FW",
+          "attributes": {
+            "pace": 94,
+            "shooting": 79,
+            "strength": 65,
+            "dribbling": 94
+          }
+        },
+        {
+          "name": "Marcos Elvira",
+          "num": 8,
+          "role": "MF",
+          "attributes": {
+            "pace": 73,
+            "shooting": 66,
+            "strength": 88,
+            "dribbling": 77
+          }
+        },
+        {
+          "name": "Karim Beltrao",
+          "num": 9,
+          "role": "FW",
+          "attributes": {
+            "pace": 80,
+            "shooting": 94,
+            "strength": 87,
+            "dribbling": 83
+          }
+        },
+        {
+          "name": "Vicente Lorca",
+          "num": 10,
+          "role": "MF",
+          "attributes": {
+            "pace": 82,
+            "shooting": 83,
+            "strength": 68,
+            "dribbling": 91
+          }
+        },
+        {
+          "name": "Julen Arrieta",
+          "num": 11,
+          "role": "FW",
+          "attributes": {
+            "pace": 91,
+            "shooting": 86,
+            "strength": 70,
+            "dribbling": 89
+          }
+        },
+        {
+          "num": 12,
+          "name": "Hugo Olmedo",
+          "role": "GK",
+          "attributes": {
+            "pace": 62,
+            "shooting": 30,
+            "strength": 82,
+            "dribbling": 58
+          }
+        },
+        {
+          "num": 13,
+          "name": "Óscar Salcedo",
+          "role": "DF",
+          "attributes": {
+            "pace": 71,
+            "shooting": 47,
+            "strength": 91,
+            "dribbling": 62
+          }
+        },
+        {
+          "num": 14,
+          "name": "Álex Baeza",
+          "role": "DF",
+          "attributes": {
+            "pace": 88,
+            "shooting": 56,
+            "strength": 70,
+            "dribbling": 78
+          }
+        },
+        {
+          "num": 15,
+          "name": "Iñigo Olalla",
+          "role": "MF",
+          "attributes": {
+            "pace": 75,
+            "shooting": 72,
+            "strength": 85,
+            "dribbling": 81
+          }
+        },
+        {
+          "num": 16,
+          "name": "Mateo Rueda",
+          "role": "MF",
+          "attributes": {
+            "pace": 82,
+            "shooting": 80,
+            "strength": 68,
+            "dribbling": 90
+          }
+        },
+        {
+          "num": 17,
+          "name": "Raúl Corzo",
+          "role": "FW",
+          "attributes": {
+            "pace": 96,
+            "shooting": 75,
+            "strength": 64,
+            "dribbling": 85
+          }
+        },
+        {
+          "num": 18,
+          "name": "Jorge Ávila",
+          "role": "FW",
+          "attributes": {
+            "pace": 75,
+            "shooting": 92,
+            "strength": 94,
+            "dribbling": 72
+          }
+        }
+      ]
+    }
+  ]
+}

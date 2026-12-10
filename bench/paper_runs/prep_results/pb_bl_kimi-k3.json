@@ -1,0 +1,17 @@
+{
+  "id": "pb_bl_kimi-k3",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "self-hosted/kimi-k3",
+  "away": "baseline",
+  "seed": 2021,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 191.648,
+  "wallSec": 888.349,
+  "finishedAt": "2026-11-30T00:44:21.379Z"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "ctl_3034",
+  "home": "baseline",
+  "away": "baseline",
+  "seed": 3034,
+  "minutes": 10,
+  "score": [
+    0,
+    1
+  ],
+  "reason": "fulltime",
+  "wallSec": 25.486,
+  "finishedAt": "2026-11-29T20:46:14.711Z"
+}

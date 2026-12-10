@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr4_2",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "claude/claude-sonnet-5-5",
+  "away": "codex/gpt-6.2-sol",
+  "seed": 2011,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 197.244,
+  "wallSec": 813.262,
+  "finishedAt": "2026-11-30T00:28:41.115Z"
+}

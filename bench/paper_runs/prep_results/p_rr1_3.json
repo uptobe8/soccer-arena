@@ -1,0 +1,17 @@
+{
+  "id": "p_rr1_3",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "codex/gpt-6.2-astra",
+  "away": "codex/gpt-6.2-sol",
+  "seed": 2003,
+  "minutes": 10,
+  "score": [
+    0,
+    2
+  ],
+  "reason": "fulltime",
+  "prepSec": 192.52,
+  "wallSec": 821.461,
+  "finishedAt": "2026-11-29T22:52:45.459Z"
+}

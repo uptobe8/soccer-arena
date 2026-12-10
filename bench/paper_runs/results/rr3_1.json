@@ -1,0 +1,14 @@
+{
+  "id": "rr3_1",
+  "home": "codex/gpt-6.2-sol",
+  "away": "claude/claude-opus-5-5",
+  "seed": 2007,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "wallSec": 612.437,
+  "finishedAt": "2026-11-29T20:33:18.573Z"
+}

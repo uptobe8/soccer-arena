@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr3_3",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "claude/claude-sonnet-5-5",
+  "away": "self-hosted/kimi-k3",
+  "seed": 2009,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 211.639,
+  "wallSec": 827.726,
+  "finishedAt": "2026-11-30T00:28:46.899Z"
+}

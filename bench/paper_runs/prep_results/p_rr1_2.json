@@ -1,0 +1,17 @@
+{
+  "id": "p_rr1_2",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "openrouter/moonshotai/kimi-k3.1-pro",
+  "away": "claude/claude-sonnet-5-5",
+  "seed": 2002,
+  "minutes": 10,
+  "score": [
+    0,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 192.502,
+  "wallSec": 803.909,
+  "finishedAt": "2026-11-29T22:52:27.875Z"
+}

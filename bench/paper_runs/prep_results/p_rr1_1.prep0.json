@@ -1,0 +1,11 @@
+{
+  "id": "p_rr1_1",
+  "team": 0,
+  "model": "claude/claude-opus-5-5",
+  "score": [
+    0,
+    0
+  ],
+  "versions": 4,
+  "liveVersion": 4
+}

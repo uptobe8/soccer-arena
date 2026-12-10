@@ -1,0 +1,17 @@
+{
+  "id": "pb_rr2_3",
+  "variant": "prep",
+  "prepMinutes": 3,
+  "home": "codex/gpt-6.2-astra",
+  "away": "claude/claude-sonnet-5-5",
+  "seed": 2006,
+  "minutes": 10,
+  "score": [
+    2,
+    0
+  ],
+  "reason": "fulltime",
+  "prepSec": 200.539,
+  "wallSec": 830.763,
+  "finishedAt": "2026-11-30T00:15:07.553Z"
+}
