@@ -1,0 +1,86 @@
+name: Import Soccer Arena and deploy Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/soccer-arena-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: soccer-arena-pages
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.copy.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: target
+      - uses: actions/checkout@v4
+        with:
+          repository: nehamjain10/soccer-arena
+          ref: 63f47a9e06017b21ff7fad86b2e3e075493249a6
+          path: upstream
+          persist-credentials: false
+      - name: Import original source and assets (first run only)
+        id: copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f target/deploy/pages/build.mjs ]; then
+            rsync -a --exclude='.git' --exclude='.github/workflows/' upstream/ target/
+            cd target
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Import Soccer Arena upstream 63f47a9"
+            git push origin HEAD:main
+          else
+            cd target
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: import
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Build original static edition
+        run: node deploy/pages/build.mjs "$RUNNER_TEMP/soccer-arena-pages" /soccer-arena/
+      - name: Verify essential files
+        run: |
+          test -s "$RUNNER_TEMP/soccer-arena-pages/index.html"
+          test -s "$RUNNER_TEMP/soccer-arena-pages/assets/manifest.json"
+          test -s "$RUNNER_TEMP/soccer-arena-pages/assets/players/animpack.bin"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/soccer-arena-pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
