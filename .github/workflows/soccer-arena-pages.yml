@@ -66,6 +66,9 @@ jobs:
       - name: Check expanded catalog and JavaScript syntax
         run: |
           node client/src/club-catalog.test.mjs
+          node client/src/club-kit.test.mjs
+          node --check client/src/animation.js
+          node --check client/src/kit-shader.js
           for f in client/src/{menu,main,settings,stadium,audio,team-sheet,club-catalog}.js; do node --check "$f"; done
       - name: Build original static edition
         run: node deploy/pages/build.mjs "$RUNNER_TEMP/soccer-arena-pages" /soccer-arena/
@@ -76,6 +79,7 @@ jobs:
           test -s "$RUNNER_TEMP/soccer-arena-pages/assets/players/animpack.bin"
           grep -q 'lang="es"' "$RUNNER_TEMP/soccer-arena-pages/index.html"
           grep -r -q 'Edición española ampliada' "$RUNNER_TEMP/soccer-arena-pages/assets"
+          grep -r -q 'pnKitClub26' "$RUNNER_TEMP/soccer-arena-pages/assets"
       - name: Keep the branch publishing root playable
         shell: bash
         run: |
@@ -140,6 +144,7 @@ jobs:
           const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
           const errors=[];
           page.on('pageerror',e=>errors.push(e.message));
+          page.on('console',m=>{if(m.type()==='error'&&/shader|VALIDATE_STATUS|WebGLProgram/i.test(m.text()))errors.push(m.text());});
           try {
             const response=await page.goto(url+'?verify='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
             assert.equal(response.status(),200);
@@ -166,14 +171,41 @@ jobs:
             await page.waitForTimeout(3000);
             assert.equal(await page.locator('#n0').innerText(),'ATM');
             assert.equal(await page.locator('#n1').innerText(),'RMA');
-            await page.screenshot({path:'03-partido.png'});
+            const rendered=await page.evaluate(()=>{
+              const g=window.__game, result=[];
+              for(const [id,it] of g.players.items){
+                const mats=[...it.an.clubMaterials.values()].filter(m=>m.userData.clubKit);
+                if(mats.length)result.push({id,kit:mats[0].userData.clubKit,compiled:mats[0].userData.kitCompiled});
+              }
+              return result;
+            });
+            console.log('EQUIPACIONES GLB:',JSON.stringify(rendered));
+            assert.equal(rendered.length,22);
+            assert.ok(rendered.some(x=>x.id<11&&x.kit.primary==='#e72a36'&&x.kit.secondary==='#ffffff'&&x.kit.pattern==='vertical'&&x.compiled));
+            assert.ok(rendered.some(x=>x.id>=11&&x.kit.primary==='#ffffff'&&x.kit.pattern==='solid'&&x.compiled));
+            assert.ok(rendered.filter(x=>x.compiled).length>=20);
+            // Freeze an actual frame to make the screenshot deterministic under software WebGL.
+            await page.evaluate(()=>window.__game.dbg.pause(true));
+            await page.screenshot({path:'03-partido.png',timeout:90000});
+            await page.evaluate(()=>{
+              const g=window.__game, it=g.players.items.get(8)||[...g.players.items.values()][1];
+              const p=it.an.object.position,c=g.R.camera;
+              c.position.set(p.x+2.6,1.65,p.z+2.6);c.lookAt(p.x,0.95,p.z);g.R.render();
+            });
+            await page.screenshot({path:'04-equipacion-atletico.png',timeout:90000});
+            await page.evaluate(()=>{
+              const g=window.__game, it=g.players.items.get(18)||[...g.players.items.values()][15];
+              const p=it.an.object.position,c=g.R.camera;
+              c.position.set(p.x+2.6,1.65,p.z+2.6);c.lookAt(p.x,0.95,p.z);g.R.render();
+            });
+            await page.screenshot({path:'05-equipacion-real-madrid.png',timeout:90000});
             assert.deepEqual(errors,[]);
             console.log('PARTIDO REAL INICIADO: ATM - RMA; sin excepciones JavaScript.');
           } catch(e) {
             console.log('URL:',page.url(),'TITULO:',await page.title());
             console.log('TEXTO:',(await page.locator('body').innerText().catch(()=>'' )).slice(0,2000));
             console.log('ERRORES:',errors);
-            await page.screenshot({path:'04-error.png'}).catch(()=>{});
+            await page.screenshot({path:'99-error.png'}).catch(()=>{});
             throw e;
           } finally {await browser.close();}
           EOF

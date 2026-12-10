@@ -152,7 +152,8 @@ export class Players {
     let scale = 0.97 + hash(p.id) * 0.07;
     if (rp.height) scale = rp.height / 1.8; // optional per-player height (m) from roster.json
     if (rp.build) scale *= 1 + (rp.build - 1) * 0.4; // optional build multiplier (uniform, mild: skeleton-safe)
-    const dark = p.team === 1, label = { num: p.num, name: (rp.name || '').split(' ').pop(), color: dark ? '#14285e' : '#ffffff', outline: dark ? '#ffffff' : '#10204a' };
+    const hex=kit.primary.replace('#',''), light=[0,2,4].reduce((sum,i,n)=>sum+parseInt(hex.slice(i,i+2),16)*[0.299,0.587,0.114][n],0)>145;
+    const dark = light, label = { num: p.num, name: (rp.name || '').split(' ').pop(), color: dark ? '#14285e' : '#ffffff', outline: dark ? '#ffffff' : '#10204a' };
     const an = createAnimator({ assets: this.assets, entry, kit, scale, label, portraitId: rp.portraitId });
     this.root.add(an.object);
     return { an, num: p.num };

@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { preparePlayerDetails, animatePlayerDetails, dribbleGuide } from './player-detail.js';
-import { patchKitMaterial } from './kit-shader.js';
+import { patchKitMaterial, makeClubMaterial, releaseClubMaterial, syncClubMaterialTexture } from './kit-shader.js';
 import { attachNumbers } from './numbers.js';
 import { attachPortrait } from './portraits.js';
 
@@ -432,17 +432,26 @@ const catOf = (n) => { // bone category from normalised name
 class PoseBuf { constructor(n) { this.q = new Float32Array(n * 4); this.p = new Float32Array(3); } }
 
 class GLBAnimator extends AnimatorBase {
-  constructor(assets, entry, scale = 1, label = null, portraitId = null) {
+  constructor(assets, entry, scale = 1, label = null, portraitId = null, kit = null) {
     super();
     this.assets = assets; this.entry = entry;
     this.flip = new THREE.Group(); this.object.add(this.flip);
     this.model = SkeletonUtils.clone(entry.scene);
+    this.clubMaterials=new Map();
+    if(kit) this.model.traverse(o=>{
+      if(!o.isSkinnedMesh||o.userData.numberDecal)return;
+      const assign=source=>{
+        if(!this.clubMaterials.has(source))this.clubMaterials.set(source,makeClubMaterial(source,kit));
+        return this.clubMaterials.get(source);
+      };
+      o.material=Array.isArray(o.material)?o.material.map(assign):assign(o.material);
+    });
     this.model.scale.setScalar(entry.baseScale * scale);
     this.model.rotation.y = entry.rotationY || 0;
     this.flip.add(this.model);
     this.detailMeshes = [];
     this.model.traverse(o => { if (o.morphTargetDictionary?.shirtFold === 0) this.detailMeshes.push(o); });
-    this.model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh && !o.userData.numberDecal) patchKitMaterial(o.material); } });
+    this.model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh && !o.userData.numberDecal) for(const m of [].concat(o.material)) patchKitMaterial(m); } });
     // ---- bones
     this.bones = []; this.bIdx = new Map(); this.cat = [];
     this.model.traverse((o) => { if (o.isBone) { this.bIdx.set(o.name, this.bones.length); this.bones.push(o); this.cat.push(catOf(normName(o.name))); } });
@@ -502,6 +511,8 @@ class GLBAnimator extends AnimatorBase {
   }
 
   dispose() {
+    for(const [source,material] of this.clubMaterials) releaseClubMaterial(source,material);
+    this.clubMaterials.clear();
     this.mixLoco.uncacheRoot(this.model);
     this.mixAct.uncacheRoot(this.model);
     this.model.traverse(o => {
@@ -1730,6 +1741,7 @@ export async function loadAssets(maxAniso = 8, hq = false, onProgress = null) {
       const q = assets.hqQueue.shift(); if (!q) return false;
       if (q.key === 'metalnessMap' && q.mat.metalnessMap === q.mat.roughnessMap && q.mat.roughnessMap.image === q.tex.image) return true;
       renderer.initTexture(q.tex); const old = q.mat[q.key]; q.mat[q.key] = q.tex; if (q.also) q.mat[q.also] = q.tex;
+      syncClubMaterialTexture(q.mat,q.key,q.tex,q.also);
       if (old && old !== q.tex && !Object.values(q.mat).includes(old)) old.dispose();
       return true;
     },
@@ -1821,6 +1833,6 @@ function guessKey(name) {
 
 /** Create an animator. entry => GLB-driven; otherwise procedural humanoid in `kit` colours. */
 export function createAnimator({ assets, entry, kit, scale = 1, label = null, portraitId = null }) {
-  if (assets && entry) return new GLBAnimator(assets, entry, scale, label, portraitId);
+  if (assets && entry) return new GLBAnimator(assets, entry, scale, label, portraitId, kit);
   return new ProceduralAnimator(kit, scale);
 }

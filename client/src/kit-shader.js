@@ -32,13 +32,44 @@ vec2 pnFoldBF(vec3 p, float ph) {
 }
 `;
 
-export function patchKitMaterial(m) {
+// The imported GLB atlas includes the original shirts. Keep the source atlas for skin,
+ // hair, boots and fabric detail, but give each selected squad its own cloth palette.
+const patterns = { solid:0, vertical:1, hoops:2, sash:3, centre:4, checks:5, trim:6 };
+const variants = new WeakMap();
+export function makeClubMaterial(source, kit) {
+  if (!source?.isMeshStandardMaterial || !kit) return source;
+  const m=source.clone();
+  delete m.userData.pnKit;
+  delete m.userData.kitCompiled;
+  const palette={ primary:kit.primary, secondary:kit.secondary||kit.primary, shorts:kit.shorts, socks:kit.socks,
+    pattern:kit.gk?'solid':(kit.pattern||(kit.primary===kit.secondary?'solid':'vertical')) };
+  m.userData.clubKit=palette;
+  const set=variants.get(source)||new Set();set.add(m);variants.set(source,set);
+  patchKitMaterial(m,palette);
+  return m;
+}
+export function releaseClubMaterial(source,m) {
+  if(!m||m===source)return;
+  variants.get(source)?.delete(m);m.dispose();
+}
+export function syncClubMaterialTexture(source,key,tex,also) {
+  for(const m of variants.get(source)||[]) {m[key]=tex;if(also)m[also]=tex;m.needsUpdate=true;}
+}
+export function patchKitMaterial(m, kit = null) {
   if (!m || !m.isMeshStandardMaterial || m.userData.pnKit) return;
   m.userData.pnKit = true;
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     sh.uniforms.uKitFx = KIT_FX;
+    if(kit) {
+      sh.uniforms.uClubPrimary={value:new THREE.Color(kit.primary)};
+      sh.uniforms.uClubSecondary={value:new THREE.Color(kit.secondary)};
+      sh.uniforms.uClubShorts={value:new THREE.Color(kit.shorts)};
+      sh.uniforms.uClubSocks={value:new THREE.Color(kit.socks)};
+      sh.uniforms.uClubPattern={value:patterns[kit.pattern]??0};
+      m.userData.kitCompiled=true;
+    }
     sh.vertexShader = 'varying vec3 vBind; varying float vFoldK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBind = position;')
       .replace('#include <skinnormal_vertex>', `vFoldK = 0.0;
 #include <skinnormal_vertex>
@@ -46,7 +77,34 @@ export function patchKitMaterial(m) {
   // linear-blend skinning shrinks the blended matrix where bones bend apart: 0 rigid .. 1 strongly compressed (elbow, knee, hip)
   vFoldK = clamp((1.0 - (length(skinMatrix[0].xyz) + length(skinMatrix[1].xyz) + length(skinMatrix[2].xyz)) / (3.0 * max(length(boneMatX[0].xyz), 1e-6))) * 7.0, 0.0, 1.0);
 #endif`);
-    sh.fragmentShader = 'varying vec3 vBind; varying float vFoldK; uniform float uKitFx;\n' + FOLD_GLSL + sh.fragmentShader
+    const clubDecl=kit?'uniform vec3 uClubPrimary, uClubSecondary, uClubShorts, uClubSocks; uniform float uClubPattern;\n':'';
+    const recolor=kit?`
+  // Position in the unanimated mesh (metres), not world space. Keep the original skin and boots.
+  float kcX=abs(vBind.x), kcY=vBind.y;
+  float kcTorso=smoothstep(0.90,0.96,kcY)*(1.0-smoothstep(1.46,1.52,kcY))*(1.0-smoothstep(0.33,0.40,kcX));
+  float kcArm=smoothstep(0.19,0.29,kcX);
+  kcTorso*=1.0-kcArm*pnSkin;
+  float kcShort=smoothstep(0.53,0.59,kcY)*(1.0-smoothstep(0.91,0.96,kcY))*(1.0-smoothstep(0.25,0.35,kcX));
+  float kcSock=smoothstep(0.105,0.15,kcY)*(1.0-smoothstep(0.40,0.48,kcY))*(1.0-smoothstep(0.23,0.34,kcX));
+  kcSock*=1.0-pnSkin*smoothstep(0.31,0.43,kcY);
+  float kcBand=0.0;
+  if(uClubPattern>0.5 && uClubPattern<1.5) kcBand=step(0.5,fract((vBind.x+0.32)*11.5));
+  else if(uClubPattern<2.5 && uClubPattern>1.5) kcBand=step(0.5,fract(kcY*12.0));
+  else if(uClubPattern<3.5 && uClubPattern>2.5) kcBand=1.0-smoothstep(0.045,0.065,abs(vBind.x-(kcY-1.20)*0.76));
+  else if(uClubPattern<4.5 && uClubPattern>3.5) kcBand=1.0-smoothstep(0.075,0.085,kcX);
+  else if(uClubPattern<5.5 && uClubPattern>4.5) kcBand=mod(floor((vBind.x+0.3)*13.0)+floor(kcY*13.0),2.0);
+  else if(uClubPattern>5.5) kcBand=smoothstep(0.18,0.25,kcX);
+  vec3 kcShirt=mix(uClubPrimary,uClubSecondary,kcBand);
+  // Preserve lighting/texture relief without preserving the old club's hue.
+  float kcDetail=0.77+0.23*sqrt(clamp(pnLum,0.0,1.0));
+  diffuseColor.rgb=mix(diffuseColor.rgb,uClubSocks*kcDetail,kcSock);
+  diffuseColor.rgb=mix(diffuseColor.rgb,uClubShorts*kcDetail,kcShort);
+  diffuseColor.rgb=mix(diffuseColor.rgb,kcShirt*kcDetail,kcTorso);
+  pnCloth=max(kcTorso,max(kcShort,kcSock));
+  pnSkin*=1.0-pnCloth;
+  pnLum=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+`:'';
+    sh.fragmentShader = 'varying vec3 vBind; varying float vFoldK; uniform float uKitFx;\n' + clubDecl + FOLD_GLSL + sh.fragmentShader
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   float pnLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
   vec3 pnA = diffuseColor.rgb / max(diffuseColor.r, 1e-4);
@@ -55,6 +113,7 @@ export function patchKitMaterial(m) {
   float pnHead = smoothstep(1.53, 1.58, vBind.y) * (1.0 - smoothstep(0.13, 0.18, abs(vBind.x)));
   float pnHair = pnHead * (1.0 - pnSkin) * (1.0 - smoothstep(0.06, 0.16, pnLum));
   float pnCloth = (1.0 - pnSkin) * (1.0 - pnHead) * smoothstep(0.1, 0.14, vBind.y);
+  ${recolor}
   // knit: two crossed fine sine gratings (period ~3.5 mm) in bind space, faded by their own derivative
   float pnK = 1800.0, pnU = (vBind.x + vBind.z) * pnK, pnV = vBind.y * pnK;
   float pnW = abs(sin(pnU)) * abs(sin(pnV + 0.5 * sin(pnU * 0.5)));
@@ -123,6 +182,6 @@ export function patchKitMaterial(m) {
     reflectedLight.indirectDiffuse += uKitFx * diffuseColor.rgb * pnF * (0.3 + 0.3 * saturate(normal.y + 0.3)) * vec3(0.75, 0.82, 1.0);
   }`);
   };
-  m.customProgramCacheKey = () => 'pnKit25';
+  m.customProgramCacheKey = () => kit ? 'pnKitClub26' : 'pnKit25';
   m.needsUpdate = true;
 }

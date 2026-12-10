@@ -1233,6 +1233,16 @@ export const STADIUMS = [
 {id:'gold',name:'Estadio dorado',sky:'#d9ba84',roof:'#746133',concrete:'#5b5651',open:false,light:1.3},
 {id:'winter',name:'Estadio de invierno',sky:'#bac8d1',roof:'#6c8195',concrete:'#777e85',open:true,light:1.35}
 ];
+// Stylised home-kit patterns, not licensed season-specific artwork.
+const vertical=new Set('ATM BAR ATH RSO GIR ALA ESP LEV VAD DEP MAL NEW BRE INT MIL JUV ATA BVB B04 OGC PSV RIV ARG'.split(' '));
+vertical.delete('RIV');vertical.delete('BVB');
+const hoops=new Set(['BET','SCP','FLA']);
+const sash=new Set(['RAY','RIV']);
+const centre=new Set(['PSG','AJA','BOC']);
+function patternFor(id){return vertical.has(id)?'vertical':hoops.has(id)?'hoops':sash.has(id)?'sash':centre.has(id)?'centre':id==='CRO'?'checks':'solid';}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const distance=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
+const luminance=h=>rgb(h).reduce((s,v,i)=>s+v*[.299,.587,.114][i],0);
 const clamp=v=>Math.max(1,Math.min(99,Math.round(v)));
 const copy=x=>JSON.parse(JSON.stringify(x));
 export function chooseRoster(original, homeId, awayId) {
@@ -1242,13 +1252,20 @@ export function chooseRoster(original, homeId, awayId) {
   if(!club) return copy(original.teams[id==='original-away'?1:id==='original-home'?0:side]);
   const base=copy(original.teams[side]);
   const players=base.players.map((p,i)=>({...p,name:'Jugador '+club.id+' '+(i+1),attributes:Object.fromEntries(Object.entries(p.attributes||{}).map(([k,v])=>[k,clamp(v+club.rating-80+((i*7+club.id.charCodeAt(0))%9-4))]))}));
-  return {...base,name:club.name,short:club.id.slice(0,3),colors:copy(club.colors),crest:null,players};
+  return {...base,name:club.name,short:club.id.slice(0,3),colors:{...copy(club.colors),pattern:patternFor(club.id)},crest:null,players};
  };
  const a=create(homeId,0),b=create(awayId,1);
  // Avoid matching kits; retain the home colours and give the away side a contrasting kit.
- if(a.colors.primary.toLowerCase()===b.colors.primary.toLowerCase()||homeId===awayId){
-  const hex=a.colors.primary.slice(1), rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)), light=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000>145, alt=light?'#17233b':'#f3f5f8';
-  b.colors={...b.colors,primary:alt,secondary:alt,shorts:alt,socks:alt};
+ const mainA=a.colors.primary,mainB=b.colors.primary;
+ if(distance(mainA,mainB)<85||homeId===awayId){
+  const alt=luminance(mainA)>145?'#17233b':'#f3f5f8';
+  b.colors={...b.colors,primary:alt,secondary:alt,shorts:alt,socks:alt,pattern:'solid'};
+ }
+ if(homeId!=='original-home'||awayId!=='original-away'){
+  const choices=['#f0c814','#1ca65a','#9a40c9','#00b9d1','#f37c25','#ec4f98','#17233b','#f3f5f8'];
+  const select=(preferred,used)=>[preferred,...choices].sort((x,y)=>Math.min(...used.map(u=>distance(y,u)))-Math.min(...used.map(u=>distance(x,u))))[0];
+  const used=[a.colors.primary,b.colors.primary];
+  a.colors.gk=select(a.colors.gk,used);b.colors.gk=select(b.colors.gk,[...used,a.colors.gk]);
  }
  return {...original,teams:[a,b]};
 }
