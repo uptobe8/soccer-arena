@@ -94,3 +94,70 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-public:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test runner
+        run: |
+          npm install playwright
+          npx playwright install --with-deps chromium
+      - name: Open published game and verify Spanish edition
+        run: |
+          cat > verify.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const url='https://uptobe8.github.io/soccer-arena/';
+          const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+          const errors=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          try {
+            const response=await page.goto(url+'?verify='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
+            assert.equal(response.status(),200);
+            await page.locator('#b-computer').waitFor({state:'visible',timeout:120000});
+            await page.getByText('Edición española ampliada',{exact:false}).waitFor({state:'visible'});
+            const home=await page.locator('body').innerText();
+            console.log('HOME PUBLICADA:',home);
+            assert.ok(home.includes('Jugador contra CPU'));
+            await page.screenshot({path:'01-menu-es.png'});
+            await page.locator('#b-computer').click();
+            await page.locator('#choose-cpu').click();
+            const teams=await page.locator('#club-home option').count();
+            const away=await page.locator('#club-away option').count();
+            const stad=await page.locator('#stadium-choice option').count();
+            assert.equal(teams,96);assert.equal(away,96);assert.equal(stad,8);
+            await page.locator('#club-home').selectOption('ATM');
+            await page.locator('#club-away').selectOption('RMA');
+            await page.locator('#stadium-choice').selectOption('day');
+            await page.locator('#crowd-mode').selectOption('derby');
+            console.log('SELECTORES PUBLICADOS:',JSON.stringify({local:teams,visitante:away,estadios:stad,ambientes:await page.locator('#crowd-mode option').count()}));
+            await page.screenshot({path:'02-configuracion.png',fullPage:true});
+            await page.locator('#b-cpu').click();
+            await page.locator('#hud:not(.hidden)').waitFor({state:'visible',timeout:60000});
+            await page.waitForTimeout(3000);
+            assert.equal(await page.locator('#n0').innerText(),'ATM');
+            assert.equal(await page.locator('#n1').innerText(),'RMA');
+            await page.screenshot({path:'03-partido.png'});
+            assert.deepEqual(errors,[]);
+            console.log('PARTIDO REAL INICIADO: ATM - RMA; sin excepciones JavaScript.');
+          } catch(e) {
+            console.log('URL:',page.url(),'TITULO:',await page.title());
+            console.log('TEXTO:',(await page.locator('body').innerText().catch(()=>'' )).slice(0,2000));
+            console.log('ERRORES:',errors);
+            await page.screenshot({path:'04-error.png'}).catch(()=>{});
+            throw e;
+          } finally {await browser.close();}
+          EOF
+          node verify.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-browser-verification
+          path: '*.png'
