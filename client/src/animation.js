@@ -1665,7 +1665,24 @@ export async function loadAssets(maxAniso = 8, hq = false, onProgress = null) {
     if (!gltf) return;
     await applyTextures(gltf.scene, p.textures, maxAniso);
     preparePlayerDetails(gltf.scene);
-    const box = new THREE.Box3().setFromObject(gltf.scene);
+    gltf.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(gltf.scene, true);
+    const center=box.getCenter(new THREE.Vector3()), height=box.max.y-box.min.y;
+    if(height>0){
+      const world=new THREE.Vector3();
+      gltf.scene.traverse(mesh=>{
+        if(!mesh.isSkinnedMesh||!mesh.geometry?.attributes.position)return;
+        mesh.skeleton.update();
+        const pos=mesh.geometry.attributes.position, values=new Float32Array(pos.count*3);
+        for(let i=0;i<pos.count;i++){
+          mesh.getVertexPosition(i,world).applyMatrix4(mesh.matrixWorld);
+          values[i*3]=(world.x-center.x)*1.8/height;
+          values[i*3+1]=(world.y-box.min.y)*1.8/height;
+          values[i*3+2]=(world.z-center.z)*1.8/height;
+        }
+        mesh.geometry.setAttribute('clubBind',new THREE.BufferAttribute(values,3));
+      });
+    }
     const h = box.max.y - box.min.y;
     const entry = { modelHQ: p.modelHQ || null, texturesHQ: p.texturesHQ || null, id: p.id, team: p.team, role: p.role === 'gk' ? 'gk' : 'outfield', height: p.height || 1.8, scene: gltf.scene,
       baseScale: (h > 0 ? (p.height || 1.8) / h : 1), rotationY: p.rotationY || 0, clips: {}, processed: new Map(), minY: box.min.y };

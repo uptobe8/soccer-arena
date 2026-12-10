@@ -77,22 +77,28 @@ export function patchKitMaterial(m, kit = null) {
   // linear-blend skinning shrinks the blended matrix where bones bend apart: 0 rigid .. 1 strongly compressed (elbow, knee, hip)
   vFoldK = clamp((1.0 - (length(skinMatrix[0].xyz) + length(skinMatrix[1].xyz) + length(skinMatrix[2].xyz)) / (3.0 * max(length(boneMatX[0].xyz), 1e-6))) * 7.0, 0.0, 1.0);
 #endif`);
-    const clubDecl=kit?'uniform vec3 uClubPrimary, uClubSecondary, uClubShorts, uClubSocks; uniform float uClubPattern;\n':'';
+    const clubDecl=kit?'varying vec3 vClubBind; uniform vec3 uClubPrimary, uClubSecondary, uClubShorts, uClubSocks; uniform float uClubPattern;\n':'';
+    if(kit) sh.vertexShader='attribute vec3 clubBind; varying vec3 vClubBind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vClubBind = clubBind;');
     const recolor=kit?`
   // Position in the unanimated mesh (metres), not world space. Keep the original skin and boots.
-  float kcX=abs(vBind.x), kcY=vBind.y;
-  float kcTorso=smoothstep(0.90,0.96,kcY)*(1.0-smoothstep(1.46,1.52,kcY))*(1.0-smoothstep(0.33,0.40,kcX));
-  float kcArm=smoothstep(0.19,0.29,kcX);
-  kcTorso*=1.0-kcArm*pnSkin;
-  float kcShort=smoothstep(0.53,0.59,kcY)*(1.0-smoothstep(0.91,0.96,kcY))*(1.0-smoothstep(0.25,0.35,kcX));
-  float kcSock=smoothstep(0.105,0.15,kcY)*(1.0-smoothstep(0.40,0.48,kcY))*(1.0-smoothstep(0.23,0.34,kcX));
-  kcSock*=1.0-pnSkin*smoothstep(0.31,0.43,kcY);
+  float kcX=abs(vClubBind.x), kcY=vClubBind.y;
+  // Geometry is in normalized metres even when glTF quantization changes the raw mesh units.
+  // The original atlas provides skin separation; the normalized rest geometry excludes the head, hands and boots.
+  float kcArm=smoothstep(0.18,0.25,kcX);
+  float kcCore=(1.0-smoothstep(0.19,0.26,kcX));
+  float kcTorso=smoothstep(0.83,0.90,kcY)*(1.0-smoothstep(1.43,1.52,kcY))*(1.0-smoothstep(0.33,0.44,kcX));
+  kcTorso*=1.0-max(kcArm,smoothstep(1.38,1.49,kcY))*pnSkin;
+  // Saturated blue/red and bright white on the original fabric must never be treated as bare skin.
+  float kcShort=smoothstep(0.50,0.57,kcY)*(1.0-smoothstep(0.86,0.93,kcY))*(1.0-smoothstep(0.27,0.36,kcX));
+  kcShort*=1.0-pnSkin*(1.0-smoothstep(0.50,0.62,kcY));
+  float kcSock=smoothstep(0.10,0.14,kcY)*(1.0-smoothstep(0.44,0.52,kcY))*(1.0-smoothstep(0.25,0.34,kcX));
+  kcSock*=1.0-pnSkin;
   float kcBand=0.0;
-  if(uClubPattern>0.5 && uClubPattern<1.5) kcBand=step(0.5,fract((vBind.x+0.32)*11.5));
+  if(uClubPattern>0.5 && uClubPattern<1.5) kcBand=step(0.5,fract((vClubBind.x+0.32)*11.5));
   else if(uClubPattern<2.5 && uClubPattern>1.5) kcBand=step(0.5,fract(kcY*12.0));
-  else if(uClubPattern<3.5 && uClubPattern>2.5) kcBand=1.0-smoothstep(0.045,0.065,abs(vBind.x-(kcY-1.20)*0.76));
+  else if(uClubPattern<3.5 && uClubPattern>2.5) kcBand=1.0-smoothstep(0.045,0.065,abs(vClubBind.x-(kcY-1.20)*0.76));
   else if(uClubPattern<4.5 && uClubPattern>3.5) kcBand=1.0-smoothstep(0.075,0.085,kcX);
-  else if(uClubPattern<5.5 && uClubPattern>4.5) kcBand=mod(floor((vBind.x+0.3)*13.0)+floor(kcY*13.0),2.0);
+  else if(uClubPattern<5.5 && uClubPattern>4.5) kcBand=mod(floor((vClubBind.x+0.3)*13.0)+floor(kcY*13.0),2.0);
   else if(uClubPattern>5.5) kcBand=smoothstep(0.18,0.25,kcX);
   vec3 kcShirt=mix(uClubPrimary,uClubSecondary,kcBand);
   // Preserve lighting/texture relief without preserving the old club's hue.
@@ -182,6 +188,6 @@ export function patchKitMaterial(m, kit = null) {
     reflectedLight.indirectDiffuse += uKitFx * diffuseColor.rgb * pnF * (0.3 + 0.3 * saturate(normal.y + 0.3)) * vec3(0.75, 0.82, 1.0);
   }`);
   };
-  m.customProgramCacheKey = () => kit ? 'pnKitClub26' : 'pnKit25';
+  m.customProgramCacheKey = () => kit ? 'pnKitClub27' : 'pnKit25';
   m.needsUpdate = true;
 }

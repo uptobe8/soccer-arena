@@ -79,7 +79,7 @@ jobs:
           test -s "$RUNNER_TEMP/soccer-arena-pages/assets/players/animpack.bin"
           grep -q 'lang="es"' "$RUNNER_TEMP/soccer-arena-pages/index.html"
           grep -r -q 'Edición española ampliada' "$RUNNER_TEMP/soccer-arena-pages/assets"
-          grep -r -q 'pnKitClub26' "$RUNNER_TEMP/soccer-arena-pages/assets"
+          grep -r -q 'pnKitClub27' "$RUNNER_TEMP/soccer-arena-pages/assets"
       - name: Keep the branch publishing root playable
         shell: bash
         run: |
@@ -161,7 +161,7 @@ jobs:
             const stad=await page.locator('#stadium-choice option').count();
             assert.equal(teams,96);assert.equal(away,96);assert.equal(stad,8);
             await page.locator('#club-home').selectOption('ATM');
-            await page.locator('#club-away').selectOption('RMA');
+            await page.locator('#club-away').selectOption('VIL');
             await page.locator('#stadium-choice').selectOption('day');
             await page.locator('#crowd-mode').selectOption('derby');
             console.log('SELECTORES PUBLICADOS:',JSON.stringify({local:teams,visitante:away,estadios:stad,ambientes:await page.locator('#crowd-mode option').count()}));
@@ -170,7 +170,7 @@ jobs:
             await page.locator('#hud:not(.hidden)').waitFor({state:'visible',timeout:60000});
             await page.waitForTimeout(3000);
             assert.equal(await page.locator('#n0').innerText(),'ATM');
-            assert.equal(await page.locator('#n1').innerText(),'RMA');
+            assert.equal(await page.locator('#n1').innerText(),'VIL');
             const rendered=await page.evaluate(()=>{
               const g=window.__game, result=[];
               for(const [id,it] of g.players.items){
@@ -180,9 +180,12 @@ jobs:
               return result;
             });
             console.log('EQUIPACIONES GLB:',JSON.stringify(rendered));
+            const bind=await page.evaluate(()=>{const g=window.__game, result=[];for(const e of g.assets.entries){e.scene.traverse(m=>{if(m.isSkinnedMesh&&m.geometry.attributes.clubBind){const a=m.geometry.attributes.clubBind;let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<a.count;i++){const v=[a.getX(i),a.getY(i),a.getZ(i)];v.forEach((x,j)=>{min[j]=Math.min(min[j],x);max[j]=Math.max(max[j],x);});}result.push({entry:e.id,min,max,count:a.count});}});}return result;});
+            console.log('COORDENADAS NORMALIZADAS:',JSON.stringify(bind));
+            assert.ok(bind.length>=6&&bind.every(x=>x.min[1]>=-0.01&&x.max[1]<=1.81));
             assert.equal(rendered.length,22);
             assert.ok(rendered.some(x=>x.id<11&&x.kit.primary==='#e72a36'&&x.kit.secondary==='#ffffff'&&x.kit.pattern==='vertical'&&x.compiled));
-            assert.ok(rendered.some(x=>x.id>=11&&x.kit.primary==='#ffffff'&&x.kit.pattern==='solid'&&x.compiled));
+            assert.ok(rendered.some(x=>x.id>=11&&x.kit.primary==='#f8df23'&&x.kit.pattern==='solid'&&x.compiled));
             assert.ok(rendered.filter(x=>x.compiled).length>=20);
             // Freeze an actual frame to make the screenshot deterministic under software WebGL.
             await page.evaluate(()=>window.__game.dbg.pause(true));
@@ -190,17 +193,17 @@ jobs:
             await page.evaluate(()=>{
               const g=window.__game, it=g.players.items.get(8)||[...g.players.items.values()][1];
               const p=it.an.object.position,c=g.R.camera;
-              c.position.set(p.x+2.6,1.65,p.z+2.6);c.lookAt(p.x,0.95,p.z);g.R.render();
+              c.position.set(p.x+2.2,1.5,p.z+2.2);c.fov=50;c.updateProjectionMatrix();c.lookAt(p.x,0.95,p.z);g.R.render();
             });
             await page.screenshot({path:'04-equipacion-atletico.png',timeout:90000});
             await page.evaluate(()=>{
               const g=window.__game, it=g.players.items.get(18)||[...g.players.items.values()][15];
               const p=it.an.object.position,c=g.R.camera;
-              c.position.set(p.x+2.6,1.65,p.z+2.6);c.lookAt(p.x,0.95,p.z);g.R.render();
+              c.position.set(p.x+2.2,1.5,p.z+2.2);c.fov=50;c.updateProjectionMatrix();c.lookAt(p.x,0.95,p.z);g.R.render();
             });
-            await page.screenshot({path:'05-equipacion-real-madrid.png',timeout:90000});
+            await page.screenshot({path:'05-equipacion-villarreal.png',timeout:90000});
             assert.deepEqual(errors,[]);
-            console.log('PARTIDO REAL INICIADO: ATM - RMA; sin excepciones JavaScript.');
+            console.log('PARTIDO REAL INICIADO: ATM - VIL; sin excepciones JavaScript.');
           } catch(e) {
             console.log('URL:',page.url(),'TITULO:',await page.title());
             console.log('TEXTO:',(await page.locator('body').innerText().catch(()=>'' )).slice(0,2000));
