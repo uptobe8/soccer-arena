@@ -276,6 +276,7 @@ export function buildStadium(scene, renderer) {
 
   const api = {
     group, crowdU, crowd, count: N,
+    setPreset(p) { sky.material.color.set(p.sky); roofMat.color.set(p.roof); roofMat.visible=!p.open; concrete.color.set(p.concrete); if(scene.fog) scene.fog.color.set(p.sky).multiplyScalar(0.18); },
     update(dt, t) { // LED boards: rotate to the next ad every 8 s with a quick 0.45 s slide (all boards in sync, like a real LED ring)
       const cyc = t / 8, k = Math.floor(cyc), f = Math.min(1, (cyc - k) * 8 / 0.45), e = f * f * (3 - 2 * f), off = ((k + e) / SPONSORS.length) % 1;
       for (const tx of adTexs) tx.offset.x = off;

@@ -1,6 +1,6 @@
 // Persistent user settings (localStorage, always guarded).
 const KEY = 'fifabench.settings.v1';
-const DEFAULTS = { exhibition: false, quality: 'high', difficulty: 'normal', assist: 'assisted', formation: '4-3-3', instruction: 'balanced', half: 3, side: 'home', camH: 1, zoom: 1, camMode: 'broadcast', replays: 'short', volume: 0.8, mute: false };
+const DEFAULTS = { exhibition: false, homeClub: 'original-home', awayClub: 'original-away', stadium: 'original', crowdMode: 'normal', crowdVolume: 0.8, fxVolume: 0.85, commentary: false, quality: 'high', difficulty: 'normal', assist: 'assisted', formation: '4-3-3', instruction: 'balanced', half: 3, side: 'home', camH: 1, zoom: 1, camMode: 'broadcast', replays: 'short', volume: 0.8, mute: false };
 // Phones / small touch screens / low-memory devices start on Low (no post chain, 1x pixels, small shadow map, thin crowd), tablets
 // on Medium; the user can still pick any preset (and main.js still steps down further if the frame rate cannot hold).
 export function autoQuality(env = typeof window !== 'undefined' ? window : null) {

@@ -328,7 +328,7 @@ function buildStart() {
   applyTeams();
 }
 function startProblem() {
-  if (!config) return 'Waiting for the local server.';
+  if (!config) return 'Esperando al servidor local.';
   for (const t of [0, 1]) {
     const adapter = config.adapters.find(a => a.name === $(`ad${t}`).value);
     if (adapter.unavailable[t]) return 'A model gateway connection is needed before kickoff.';
@@ -373,7 +373,7 @@ async function kickOff() {
     if (a.fields.includes('minIntervalSec')) o.minIntervalSec = +$(`iv${t}`).value;
     return o;
   };
-  $('go').disabled = true; $('starterr').textContent = 'Starting… (checking agents)';
+  $('go').disabled = true; $('starterr').textContent = 'Iniciando… (comprobando agentes)';
   try {
     const res = await fetch('/arena/api/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ home: side(0), away: side(1), minutes: +$('minutes').value, seed: $('seed').value.trim() }) });
     const out = await res.json();

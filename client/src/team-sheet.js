@@ -48,7 +48,7 @@ export class TeamSheet {
     this.instruction = instruction.select;
     this.formation.onchange = () => this.command({ formation: this.formation.value });
     this.instruction.onchange = () => this.command({ instruction: this.instruction.value });
-    const incoming = field('Bring on', 'team-incoming');
+    const incoming = field('Jugador suplente', 'team-incoming');
     this.bench = incoming.select;
     this.$('.sheet-in').append(incoming.wrapper);
     this.bench.onchange = () => this.comparison();
@@ -82,8 +82,8 @@ export class TeamSheet {
     const pending = this.$('.sheet-pending');
     pending.replaceChildren();
     for (const change of sheet.pending) {
-      const line = element('div', `Next stoppage · #${change.out} off / #${change.in} on `);
-      const cancel = element('button', 'Cancel', 'sheet-cancel');
+      const line = element('div', `Próxima interrupción · sale #${change.out} / entra #${change.in} `);
+      const cancel = element('button', 'Cancelar', 'sheet-cancel');
       cancel.onclick = () => this.command({ cancel: change.out });
       line.append(cancel); pending.append(line);
     }
@@ -128,7 +128,7 @@ export class TeamSheet {
     const p = this.players.find(p => p.num === this.out);
     if (!p) return;
     const name = this.squad.get(p.num)?.name || '';
-    const text = `#${p.num} ${name} · ${p.role} · ${Math.round(p.stamina * 100)}% stamina`;
+    const text = `#${p.num} ${name} · ${p.role} · ${Math.round(p.stamina * 100)}% resistencia`;
     if (this.selectedText !== text) this.$('.sheet-selected').textContent = this.selectedText = text;
   }
   comparison() {
@@ -136,7 +136,7 @@ export class TeamSheet {
     body.replaceChildren();
     for (const key of RATING_NAMES) {
       const row = element('tr'), old = outgoing?.attributes[key], next = incoming?.attributes[key];
-      row.append(element('th', key), element('td', old ?? '–'), element('td', next ?? '–', next > old ? 'sheet-up' : ''));
+      row.append(element('th', ({pace:'Velocidad',shooting:'Tiro',strength:'Fuerza',dribbling:'Regate'})[key]||key), element('td', old ?? '–'), element('td', next ?? '–', next > old ? 'sheet-up' : ''));
       body.append(row);
     }
     const reserved = this.sheet.pending.some(s => s.out === this.out);

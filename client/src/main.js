@@ -1,3 +1,4 @@
+import { chooseRoster, STADIUMS } from './club-catalog.js';
 import * as THREE from 'three';
 import * as Shared from '../../shared/index.js';
 import { createRenderer } from './renderer.js';
@@ -159,7 +160,7 @@ const menu = new Menu(document.getElementById('menu'), {
 });
 
 function simStats() { return mode === 'local' && match && match.stats && !practice ? match.stats : null; }
-function names() { return roster ? [roster.teams[0].name, roster.teams[1].name] : ['Inicio', 'Visitante']; }
+function names() { return roster ? [roster.teams[0].name, roster.teams[1].name] : ['Local', 'Visitante']; }
 function toMenu() {
   paused = false; pausedUI = false; controlsOpen = false;
   if (net) { net.close(); net = null; }
@@ -171,6 +172,7 @@ function toMenu() {
 function resetPlayers() {
   if (players) players.dispose();
   players = new Players(R.scene, assets, roster);
+  const preset=STADIUMS.find(x=>x.id===settings.stadium)||STADIUMS[0]; stadium.setPreset(preset); R.key.intensity=1.9*preset.light; audio.applySettings(settings);
   stadium.setKit(roster.teams[0].colors.primary, roster.teams[1].colors.primary, roster.teams[0].colors.secondary, roster.teams[1].colors.secondary);
 }
 function beginPlay() { stats.reset(); hud.cine(false); hud.hideGoal(); director.reset(); spDirector.reset(); foulHold.reset(); replay = null; replayPending = null; ring.length = 0; hud.replayTag(false); /* a goal replay still pending from the previous match used to play over the new one */ hud.firstHints(input.usingPad); teamPanel = null; paused = false; pausedUI = false; controlsOpen = false; menu.clear(); hud.show(true); lastScore = [0, 0]; lastPhase = ''; ended = false; rematchSent = false; goalCool = 0; }
@@ -179,17 +181,17 @@ function applyCamSettings() { rig.heightMul = settings.camH; rig.zoomMul = setti
 function startLocal() {
   practice = false; practiceHint.style.display = 'none';
   const seed = (Math.random() * 1e9) | 0;
-  roster = settings.exhibition ? exhibitionRoster(originalRoster, seed) : originalRoster; hud.setRoster(roster);
+  roster = chooseRoster(originalRoster, settings.homeClub, settings.awayClub); hud.setRoster(roster);
   mode = 'local'; myTeam = settings.side === 'away' ? 1 : 0; resetPlayers(); applyCamSettings();
   const tactics = { [myTeam]: { formation: menu.formation, instruction: menu.instruction } };
   match = Shared.createMatch({ halfLengthSec: settings.half * 60, humanTeams: [myTeam], seed, difficulty: menu.difficulty, assist: menu.assist, roster, tactics });
   curr = prev = Shared.getSnapshot(match); acc = 0; carry = null; rig.setFlip(false); beginPlay();
-  hud.lowerThird(`Saque inicial · Partido de ${settings.half * 2} minutos`);
+  hud.lowerThird(`Saque inicial · Partido de ${settings.half * 2} minutos`); audio.say('Comienza el partido. '+roster.teams[0].name+' contra '+roster.teams[1].name);
 }
 
 
 function startPractice(reset = false) {
-  if (!reset) { roster = settings.exhibition ? exhibitionRoster(originalRoster, 771) : originalRoster; hud.setRoster(roster); resetPlayers(); }
+  if (!reset) { roster = chooseRoster(originalRoster, settings.homeClub, settings.awayClub); hud.setRoster(roster); resetPlayers(); }
   myTeam = 0; mode = 'local'; applyCamSettings();
   if (reset) { players.touches.clear(); players.duels.clear(); players.swap?.clear(); }
   match = Shared.createMatch({ humanTeams: [0], halfLengthSec: 36000, seed: 771, difficulty: menu.difficulty, assist: menu.assist, roster });
@@ -294,7 +296,7 @@ function applyKeeperReach(v) {
 function cardName(e) { const p = view && view.players.find((q) => q.id === e.player); const tm = roster.teams[e.team ?? (p ? p.team : 0)]; const rp = p && tm.players.find((r) => r.num === p.num); return rp ? rp.name : (p ? '#' + p.num : ''); }
 function goalScored(scoring) {
   if (goalCool > 0) return; goalCool = 4;
-  audio.goalFor(scoring === myTeam); stadium.excite(1); stadium.react('goal', scoring); rig.kick(0.5);
+  audio.goalFor(scoring === myTeam); audio.say('¡Gol de '+roster.teams[scoring].name+'!'); stadium.excite(1); stadium.react('goal', scoring); rig.kick(0.5);
   { const ge = lastGoalEvent && lastGoalEvent.team === scoring ? lastGoalEvent : null, sp = ge && ge.scorer != null && view ? view.players.find((q) => q.id === ge.scorer) : null;
     const og = !!(ge && ge.ownGoal), op = og && lastToucher != null && view ? view.players.find((q) => q.id === lastToucher && q.team !== scoring) : null, who0 = sp || op;
     const club = who0 ? roster.teams[who0.team] : null, rp = who0 && club ? club.players.find((q) => q.num === who0.num) || club.bench?.find((q) => q.num === who0.num) : null;
@@ -485,7 +487,7 @@ function tick(now, dt) {
     if (!replay && view.phase !== lastPhase) {
       if (view.phase === 'halftime') { if (!teamPanel?.open) menu.halftime(view.score, names(), statsHtml(stats, simStats(), roster)); audio.whistle('end'); }
       else if (lastPhase === 'halftime') { if (!teamPanel?.open) menu.clear(); hud.lowerThird(`Segunda parte · ${view.score[0]}-${view.score[1]}`); }
-      if (view.phase === 'fulltime' && !ended) { ended = true; audio.whistle('end'); menu.fulltime(view.score, names(), mode === 'online', false, statsHtml(stats, simStats(), roster)); }
+      if (view.phase === 'fulltime' && !ended) { ended = true; audio.whistle('end'); audio.say('Final del partido'); menu.fulltime(view.score, names(), mode === 'online', false, statsHtml(stats, simStats(), roster)); }
       if (view.phase === 'kickoff' && lastPhase === 'fulltime') { ended = false; menu.clear(); }
       if (view.phase === 'freekick' && view.setPiece && view.setPiece.indirect) hud.toast('TIRO LIBRE INDIRECTO', 2.5);
       if ((view.phase === 'goalkick' || view.phase === 'corner') && frameNow - lastShotAt < 2500) { stadium.react('chance'); audio.nearMiss(); } // a shot just wide / turned round the post: the crowd rises (pass 22: and swells)

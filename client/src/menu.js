@@ -1,3 +1,4 @@
+import { CLUBS, STADIUMS } from './club-catalog.js';
 import { FORMATIONS, INSTRUCTIONS } from '../../shared/team.js';
 
 // Main menu / lobby / end-of-match overlays (DOM).
@@ -80,9 +81,9 @@ export class Menu {
     this.rosterNames = rosterNames || this.rosterNames;
     this.back = null;
     this.root.innerHTML = `<section class="setup-screen setup-home" aria-label="Menú principal de Soccer Arena"><div class="setup-wrap">
-      <h1>Soccer<span>Arena</span></h1>
+      <h1>Soccer<span>Arena</span></h1><p class="setup-note">Edición española ampliada · 94 clubes y selecciones · 8 estadios</p>
       <div class="setup-choices setup-three">
-        <button class="setup-choice" id="b-arena"><strong>IA contra IA</strong><span>Elige clubes y modelos</span></button>
+        <button class="setup-choice" id="b-arena"><strong>IA contra IA</strong><span>Repeticiones de partidos de IA</span></button>
         <button class="setup-choice" id="b-human"><strong>Jugador contra jugador</strong><span>Partido online con un amigo</span></button>
         <button class="setup-choice" id="b-computer"><strong>Jugador contra CPU</strong><span>Partidos y entrenamiento</span></button>
       </div></div></section>`;
@@ -101,6 +102,14 @@ export class Menu {
     page.querySelector('#choose-quick').onclick = () => this.matchSetup('quick');
     page.querySelector('#choose-practice').onclick = () => this.matchSetup('practice');
   }
+  _clubOptions() {
+    const groups = [...new Set(CLUBS.map(c=>c.league))];
+    const opts = '<optgroup label="Originales"><option value="original-home">Blaugrana FC</option><option value="original-away">Los Blancos CF</option></optgroup>' + groups.map(g=>'<optgroup label="'+esc(g)+'">'+CLUBS.filter(c=>c.league===g).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')+'</optgroup>').join('');
+    return `<div class="setup-field"><label for="club-home">Equipo local</label><select id="club-home">${opts}</select></div><div class="setup-field"><label for="club-away">Equipo visitante</label><select id="club-away">${opts}</select></div><div class="setup-field"><label for="stadium-choice">Estadio</label><select id="stadium-choice">${STADIUMS.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></div><div class="setup-field"><label for="crowd-mode">Ambiente</label><select id="crowd-mode"><option value="normal">Estadio lleno</option><option value="derby">Derbi intenso</option><option value="quiet">Entrenamiento tranquilo</option></select></div><p class="setup-note" style="grid-column:1/-1">Clubes y selecciones: equipaciones aproximadas, escudos genéricos y plantillas ficticias. Estadios procedurales.</p>`;
+  }
+  _bindClubs(page) {
+    const bind=this._binder(page); bind('#club-home','homeClub'); bind('#club-away','awayClub'); bind('#stadium-choice','stadium'); bind('#crowd-mode','crowdMode');
+  }
   _matchOptions() {
     return `<div class="setup-field"><label for="match-mode">Plantillas</label><select id="match-mode"><option value="original">Plantillas originales</option><option value="exhibition">Once de directivos de IA</option></select></div>`;
   }
@@ -114,9 +123,9 @@ export class Menu {
     const page = this._page('Configura tu partido', ['Inicio', 'Jugador contra CPU', mode === 'quick' ? 'Partido rápido' : 'Jugar contra CPU'], `<div class="setup-panel">
       <div class="setup-fields">
         <div class="setup-field"><label for="df">Dificultad</label><select id="df"><option value="easy">Fácil</option><option value="normal">Normal</option><option value="hard">Difícil</option><option value="legend">Leyenda</option></select></div>
-        <div class="setup-field"><label for="hl">Minutos por parte</label><select id="hl"><option value="2">2 minutos</option><option value="3">3 minutos</option><option value="5">5 minutos</option></select></div>
-        <div class="setup-field"><label for="sd">Tu equipo</label><select id="sd"><option value="home">${esc(this.rosterNames?.[0] || 'Local')}</option><option value="away">${esc(this.rosterNames?.[1] || 'Visitante')}</option></select></div>
-        ${this._matchOptions()}
+        <div class="setup-field"><label for="hl">Minutos por parte</label><select id="hl"><option value="2">2 minutos</option><option value="3">3 minutos</option><option value="5">5 minutos</option><option value="8">8 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="20">20 minutos</option><option value="45">45 minutos</option></select></div>
+        <div class="setup-field"><label for="sd">Controlas</label><select id="sd"><option value="home">Equipo local</option><option value="away">Equipo visitante</option></select></div>
+        ${this._clubOptions()}
       </div>
       <details class="setup-advanced"><summary>Más opciones de partido</summary><div class="setup-fields">
         <div class="setup-field"><label for="as">Asistencia</label><select id="as"><option value="assisted">Asistida</option><option value="semi">Semiasistida</option><option value="manual">Manual</option></select></div>
@@ -128,7 +137,8 @@ export class Menu {
     const formation = page.querySelector('#pre-formation'), instruction = page.querySelector('#pre-instruction');
     for (const key of Object.keys(FORMATIONS)) formation.add(new Option(key, key));
     for (const [key, name] of Object.entries(INSTRUCTIONS)) instruction.add(new Option(name, key));
-    this._bindSquads(page);
+    settings.exhibition = false;
+    this._bindClubs(page);
     const bind = this._binder(page);
     bind('#df', 'difficulty'); bind('#hl', 'half', Number); bind('#sd', 'side'); bind('#as', 'assist');
     bind('#pre-formation', 'formation'); bind('#pre-instruction', 'instruction'); bind('#pre-replays', 'replays');
@@ -141,9 +151,10 @@ export class Menu {
     };
   }
   practiceSetup() {
-    const page = this._page('Entrena tu técnica', ['Inicio', 'Jugador contra CPU', 'Entrenamiento de regates'], `<div class="setup-panel"><div class="setup-fields">${this._matchOptions()}</div></div>
+    const page = this._page('Entrena tu técnica', ['Inicio', 'Jugador contra CPU', 'Entrenamiento de regates'], `<div class="setup-panel"><div class="setup-fields">${this._clubOptions()}</div></div>
       <div class="setup-actions"><button class="setup-primary" id="b-practice">Iniciar entrenamiento</button></div>`, () => this.computerModes());
-    this._bindSquads(page);
+    settings.exhibition = false;
+    this._bindClubs(page);
     page.querySelector('#b-practice').onclick = () => this.cb.onPractice();
   }
   _binder(o) { return (id, key, conv = (v) => v) => { const el = o.querySelector(id); if (!el) return; el.value = settings[key]; el.onchange = el.oninput = (e) => { settings[key] = conv(e.target.value); saveSettings(); if (key === 'quality') this.cb.onQuality(settings.quality); if (key === 'camH' || key === 'zoom' || key === 'camMode') this.cb.onCam && this.cb.onCam(); }; }; }
@@ -188,11 +199,13 @@ export class Menu {
       <div class="tabpane" data-p="match">${statsHtml}<div class="row"><button class="btn" id="b-res">Continuar</button><button class="btn alt" id="b-team">Gestión del equipo</button><button class="btn alt" id="b-quit">Salir al menú</button></div></div>
       <div class="tabpane hidden" data-p="controls">${ctrlHtml()}</div>
       <div class="tabpane hidden" data-p="settings"><div class="card" style="text-align:left"><div class="opts">${displayOpts()}
-        <label for="vol">Volumen</label><input type="range" id="vol" min="0" max="1" step="0.05"><label for="mute">Silenciar</label><input type="checkbox" id="mute" style="justify-self:start"></div></div></div>`);
+        <label for="crowd-vol">Público</label><input type="range" id="crowd-vol" min="0" max="1" step="0.05"><label for="fx-vol">Efectos</label><input type="range" id="fx-vol" min="0" max="1" step="0.05"><label for="voice">Locución en español</label><input type="checkbox" id="voice"><label for="vol">Volumen general</label><input type="range" id="vol" min="0" max="1" step="0.05"><label for="mute">Silenciar</label><input type="checkbox" id="mute" style="justify-self:start"></div></div></div>`);
     const tabs = [...o.querySelectorAll('.tabs button')], panes = [...o.querySelectorAll('.tabpane')];
     const pick = (t) => { tabs.forEach((b) => b.classList.toggle('on', b.dataset.t === t)); panes.forEach((p) => p.classList.toggle('hidden', p.dataset.p !== t)); };
     tabs.forEach((b) => { b.onclick = () => pick(b.dataset.t); });
     this._bindDisplay(o);
+    for(const [id,key] of [['crowd-vol','crowdVolume'],['fx-vol','fxVolume']]) { const el=o.querySelector('#'+id); el.value=settings[key]; el.oninput=()=>{settings[key]=+el.value;saveSettings();this.cb.onAudio?.();}; }
+    const voice=o.querySelector('#voice');voice.checked=settings.commentary;voice.onchange=()=>{settings.commentary=voice.checked;saveSettings();this.cb.onAudio?.();};
     const vol = o.querySelector('#vol'), mute = o.querySelector('#mute'); vol.value = settings.volume; mute.checked = settings.mute;
     vol.oninput = () => { settings.volume = +vol.value; saveSettings(); this.cb.onAudio && this.cb.onAudio(); }; mute.onchange = () => { settings.mute = mute.checked; saveSettings(); this.cb.onAudio && this.cb.onAudio(); };
     o.querySelector('#b-team').onclick = this.cb.onManagement;

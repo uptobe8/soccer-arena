@@ -63,6 +63,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - name: Check expanded catalog and JavaScript syntax
+        run: |
+          node client/src/club-catalog.test.mjs
+          for f in client/src/{menu,main,settings,stadium,audio,team-sheet,club-catalog}.js; do node --check "$f"; done
       - name: Build original static edition
         run: node deploy/pages/build.mjs "$RUNNER_TEMP/soccer-arena-pages" /soccer-arena/
       - name: Verify essential files
@@ -70,6 +74,8 @@ jobs:
           test -s "$RUNNER_TEMP/soccer-arena-pages/index.html"
           test -s "$RUNNER_TEMP/soccer-arena-pages/assets/manifest.json"
           test -s "$RUNNER_TEMP/soccer-arena-pages/assets/players/animpack.bin"
+          grep -q 'lang="es"' "$RUNNER_TEMP/soccer-arena-pages/index.html"
+          grep -r -q 'Edición española ampliada' "$RUNNER_TEMP/soccer-arena-pages/assets"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/soccer-arena-pages

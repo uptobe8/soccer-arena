@@ -33,7 +33,7 @@ export class Hud {
       const tm = roster.teams[t]; this.$('n' + t).textContent = tm.short; this.root.style.setProperty('--k' + t, tm.colors.primary);
       const ph = placeholderCrest(tm.short.slice(0, 2), tm.colors.primary, tm.colors.secondary === tm.colors.primary ? '#999' : tm.colors.secondary);
       this.$('c' + t).src = ph; this.crest = this.crest || {}; this.crest[t] = ph;
-      if (tm.crest) loadImg('/' + tm.crest.replace(/^\//, '')).then((u) => { if (u) { this.$('c' + t).src = u; this.crest[t] = u; } });
+      if (tm.crest) loadImg('/' + tm.crest.replace(/^\//, '')).then((u) => { if (u && this.roster?.teams?.[t] === tm) { this.$('c' + t).src = u; this.crest[t] = u; } });
     }
   }
   /** Off-screen pointer: ndc = projected position (x,y in -1..1, z<1 in front) or null. Shows an arrow at the screen edge. */
