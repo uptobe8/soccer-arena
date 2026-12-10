@@ -11,8 +11,8 @@ export const STICK_SPRINT = 0.97; // pushed to the edge = sprint
 /** Button set per context. Slots are fixed screen positions, so a thumb resting on "Shoot" lands on "Tackle" after a turnover. */
 export function touchButtons(attacking) {
   return attacking
-    ? [{ id: 'shoot', label: 'Shoot', slot: 'big' }, { id: 'pass', label: 'Pass', slot: 'a' }, { id: 'through', label: 'Through', slot: 'b' }, { id: 'lob', label: 'Lob', slot: 'c' }, { id: 'sprint', label: 'Sprint', slot: 'd' }]
-    : [{ id: 'tackle', label: 'Tackle', slot: 'big' }, { id: 'switch', label: 'Switch', slot: 'a' }, { id: 'slide', label: 'Slide', slot: 'b' }, { id: 'press', label: 'Press', slot: 'c' }, { id: 'sprint', label: 'Sprint', slot: 'd' }];
+    ? [{ id: 'shoot', label: 'Tiro', slot: 'big' }, { id: 'pass', label: 'Pase', slot: 'a' }, { id: 'through', label: 'Al hueco', slot: 'b' }, { id: 'lob', label: 'Centro', slot: 'c' }, { id: 'sprint', label: 'Correr', slot: 'd' }]
+    : [{ id: 'tackle', label: 'Entrada', slot: 'big' }, { id: 'switch', label: 'Cambiar', slot: 'a' }, { id: 'slide', label: 'Deslizar', slot: 'b' }, { id: 'press', label: 'Presión', slot: 'c' }, { id: 'sprint', label: 'Correr', slot: 'd' }];
 }
 
 /** Screen-space thumb offset (px, y down) -> stick {x right, y up} in 0..1 with a rescaled deadzone, plus edge-sprint. */
@@ -56,7 +56,7 @@ export class TouchControls {
     root.id = 'touch'; root.className = 'hidden';
     root.innerHTML = `<div class="tc-zone"></div><div class="tc-stick idle"><i></i></div>
       <div class="tc-btns">${['big', 'a', 'b', 'c', 'd'].map((s) => `<button class="tc-btn s-${s}" data-slot="${s}" tabindex="-1"><span></span></button>`).join('')}</div>
-      <button class="tc-pause" aria-label="Pause" tabindex="-1"><i></i><i></i></button>
+      <button class="tc-pause" aria-label="Pausa" tabindex="-1"><i></i><i></i></button>
       <div class="tc-rotate">Rotate your phone for the best view</div>`;
     parent.appendChild(root);
     this.base = root.querySelector('.tc-stick'); this.knob = this.base.firstChild;
@@ -77,7 +77,7 @@ export class TouchControls {
     if (this.enabled) return; this.enabled = true;
     document.documentElement.classList.add('touch');
     this.input.usingTouch = true;
-    const skip = document.querySelector('#replay small'); if (skip) skip.textContent = 'tap to skip';
+    const skip = document.querySelector('#replay small'); if (skip) skip.textContent = 'toca para omitir';
     if (this.onEnable) this.onEnable();
     this._apply();
   }

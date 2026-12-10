@@ -14,7 +14,7 @@ export const FORMATIONS = {
     ['MF', 39, -10], ['MF', 32, 0], ['MF', 39, 10], ['FW', 59, -8], ['FW', 60, 8], ['MF', 40, 28],
   ],
 };
-export const INSTRUCTIONS = { balanced: 'Balanced', press: 'High press', deep: 'Deep block' };
+export const INSTRUCTIONS = { balanced: 'Equilibrado', press: 'Presión alta', deep: 'Bloque bajo' };
 export const SUB_LIMIT = 5;
 export const RATING_NAMES = ['pace', 'shooting', 'strength', 'dribbling'];
 
@@ -132,24 +132,24 @@ export function applySubstitutions(m) {
 
 // Commands are validated atomically and always scoped to the side that sent them.
 export function manageTeam(m, t, request) {
-  if (m.phase === 'fulltime' || (t !== 0 && t !== 1) || !request || typeof request !== 'object') return 'Match unavailable';
+  if (m.phase === 'fulltime' || (t !== 0 && t !== 1) || !request || typeof request !== 'object') return 'Partido no disponible';
   const team = m.teams[t], sheet = team.sheet;
   const formation = request.formation ?? sheet.formation;
   const instruction = request.instruction ?? sheet.instruction;
-  if (typeof formation !== 'string' || typeof instruction !== 'string' || !Object.hasOwn(FORMATIONS, formation) || !Object.hasOwn(INSTRUCTIONS, instruction)) return 'Unknown tactic';
+  if (typeof formation !== 'string' || typeof instruction !== 'string' || !Object.hasOwn(FORMATIONS, formation) || !Object.hasOwn(INSTRUCTIONS, instruction)) return 'Táctica desconocida';
   let pending = sheet.pending;
   if (request.cancel != null) {
-    if (request.sub || !validNumber(request.cancel)) return 'Invalid substitution';
+    if (request.sub || !validNumber(request.cancel)) return 'Cambio no válido';
     pending = pending.filter(s => s.out !== request.cancel);
   }
   if (request.sub) {
     const change = request.sub;
-    if (!validNumber(change.out) || !validNumber(change.in)) return 'Select two players';
+    if (!validNumber(change.out) || !validNumber(change.in)) return 'Selecciona dos jugadores';
     const current = m.players.find(p => p.team === t && p.num === change.out);
     const incoming = team.squad.find(p => p.num === change.in);
-    if (!eligible(current, incoming) || !sheet.bench.includes(change.in)) return 'Substitution unavailable';
-    if (sheet.used + pending.length >= SUB_LIMIT) return 'All five substitutions are committed';
-    if (pending.some(s => s.out === change.out || s.in === change.in)) return 'Player already in a queued substitution';
+    if (!eligible(current, incoming) || !sheet.bench.includes(change.in)) return 'Cambio no disponible';
+    if (sheet.used + pending.length >= SUB_LIMIT) return 'Los cinco cambios están comprometidos';
+    if (pending.some(s => s.out === change.out || s.in === change.in)) return 'El jugador ya tiene un cambio pendiente';
     pending = [...pending, { out: change.out, in: change.in }];
   }
   team.sheet = { ...sheet, formation, instruction, pending };

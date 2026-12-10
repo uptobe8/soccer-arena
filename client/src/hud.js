@@ -20,9 +20,9 @@ export class Hud {
     this.root = root;
     root.innerHTML = `
       <div id="lbox"></div>
-      <div id="score"><div class="team t0"><img id="c0" alt=""><span id="n0"></span></div><div class="sc"><span class="num" id="s0">0</span><span class="dash">-</span><span class="num" id="s1">0</span></div><div class="team t1"><span id="n1"></span><img id="c1" alt=""></div><div class="clock"><span id="clk">00:00</span><span class="half" id="half">1ST</span></div></div>
+      <div id="score"><div class="team t0"><img id="c0" alt=""><span id="n0"></span></div><div class="sc"><span class="num" id="s0">0</span><span class="dash">-</span><span class="num" id="s1">0</span></div><div class="team t1"><span id="n1"></span><img id="c1" alt=""></div><div class="clock"><span id="clk">00:00</span><span class="half" id="half">1.ª</span></div></div>
       <div id="player"><div class="pnum" id="pnum"></div><img id="player-photo" alt="" hidden><div class="pinfo"><div><span class="pname" id="pname"></span><span class="prole" id="prole"></span></div><div class="stam"><i id="stam"></i></div></div></div>
-      <div id="power"><i></i></div><canvas id="minimap" width="380" height="246"></canvas><div id="ptgt" class="hidden"></div><div id="adv" class="hidden">ADV</div><div id="card" class="hidden"></div><div id="plabel" class="hidden"><span class="pl-n"></span><i class="pl-s"><b></b></i></div><div id="edge-p" class="edge hidden"><span>YOU</span></div><div id="edge-b" class="edge ball hidden"><span>BALL</span></div><div id="firsthint" class="off"></div><div id="banner"></div><div id="goalfx"></div><div id="l3"></div><div id="rl3"></div><div id="wipe"></div><div id="toast"></div><div id="fps"></div><div id="netstat"></div><div id="replay" class="hidden">REPLAY <small>press any key to skip</small></div>
+      <div id="power"><i></i></div><canvas id="minimap" width="380" height="246"></canvas><div id="ptgt" class="hidden"></div><div id="adv" class="hidden">VENTAJA</div><div id="card" class="hidden"></div><div id="plabel" class="hidden"><span class="pl-n"></span><i class="pl-s"><b></b></i></div><div id="edge-p" class="edge hidden"><span>TÚ</span></div><div id="edge-b" class="edge ball hidden"><span>BALÓN</span></div><div id="firsthint" class="off"></div><div id="banner"></div><div id="goalfx"></div><div id="l3"></div><div id="rl3"></div><div id="wipe"></div><div id="toast"></div><div id="fps"></div><div id="netstat"></div><div id="replay" class="hidden">REPETICIÓN <small>pulsa una tecla para omitir</small></div>
       <div id="hint">WASD move · Shift sprint · Space/J pass · K shoot · L through · I lob · H tackle · G slide · Q switch · C camera · P pause</div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.bannerT = 0; this.toastT = 0;
@@ -50,8 +50,8 @@ export class Hud {
   firstHints(pad) {
     const el = this.$('firsthint'); let done = false; try { done = (localStorage.getItem('fifabench.hints') || localStorage.getItem('pitchnight.hints')) === '1'; } catch { /* ignore */ }
     if (done) { this.hints = null; el.classList.add('off'); return; }
-    const items = pad ? [['move', 'L-stick', 'Move'], ['sprint', 'RT', 'Sprint'], ['pass', 'A', 'Pass'], ['shoot', 'B', 'Shoot'], ['tackle', 'B', 'Tackle'], ['switch', 'LB', 'Switch']]
-      : [['move', 'WASD', 'Move'], ['sprint', 'Shift', 'Sprint'], ['pass', 'Space', 'Pass (hold = harder)'], ['shoot', 'K', 'Shoot'], ['tackle', 'H', 'Tackle'], ['switch', 'Q', 'Switch player']];
+    const items = pad ? [['move', 'Joystick izq.', 'Mover'], ['sprint', 'RT', 'Correr'], ['pass', 'A', 'Pase'], ['shoot', 'B', 'Tiro'], ['tackle', 'B', 'Entrada'], ['switch', 'LB', 'Cambiar']]
+      : [['move', 'WASD', 'Mover'], ['sprint', 'Shift', 'Correr'], ['pass', 'Space', 'Pase (mantener para más potencia)'], ['shoot', 'K', 'Tiro'], ['tackle', 'H', 'Entrada'], ['switch', 'Q', 'Cambiar jugador']];
     el.innerHTML = items.map(([k, key, txt]) => `<div data-k="${k}"><b>${key}</b>${txt}</div>`).join(''); el.classList.remove('off');
     this.hints = { left: new Set(items.map((i) => i[0])), t: 0, moveT: 0 };
   }
@@ -96,7 +96,7 @@ export class Hud {
   goal({ color, scorer, minute, line }) {
     const el = this.$('goalfx'); el.classList.remove('on'); void el.offsetWidth;
     el.style.setProperty('--gc', color || '#2f66e0');
-    el.innerHTML = `<div class="slab"></div><div class="word"><span>GOAL</span></div><div class="info"><span>${esc(scorer || '')}${minute != null ? ` ${minute}'` : ''}<b>${esc(line || '')}</b></span></div>`;
+    el.innerHTML = `<div class="slab"></div><div class="word"><span>GOL</span></div><div class="info"><span>${esc(scorer || '')}${minute != null ? ` ${minute}'` : ''}<b>${esc(line || '')}</b></span></div>`;
     this._goalFit(el);
     el.classList.add('on'); clearTimeout(this._gfx); this._gfx = setTimeout(() => el.classList.remove('on'), 3700);
   }
@@ -134,12 +134,12 @@ export class Hud {
   /** pass 24: length of the GOAL graphic (s), set right after goal() in the same frame (the replay plan decides when the cut comes) */
   goalDur(sec) { const el = this.$('goalfx'); el.style.setProperty('--gd', sec.toFixed(2) + 's'); clearTimeout(this._gfx); this._gfx = setTimeout(() => el.classList.remove('on'), sec * 1000 + 100); }
   /** replay sting: two skewed panels sweep across the screen (cover the cut into / out of the replay) */
-  wipe(text = 'REPLAY') { const el = this.$('wipe'); el.classList.remove('on'); void el.offsetWidth; el.innerHTML = `<i></i><i></i><b>${text}</b>`; el.classList.add('on'); clearTimeout(this._wp); this._wp = setTimeout(() => el.classList.remove('on'), 820); }
+  wipe(text = 'REPETICIÓN') { const el = this.$('wipe'); el.classList.remove('on'); void el.offsetWidth; el.innerHTML = `<i></i><i></i><b>${text}</b>`; el.classList.add('on'); clearTimeout(this._wp); this._wp = setTimeout(() => el.classList.remove('on'), 820); }
   update(view, ctl, labelScreen, dt, fps) {
     this.$('s0').textContent = view.score[0]; this.$('s1').textContent = view.score[1];
     const m = Math.floor(view.matchClock), s = Math.floor((view.matchClock - m) * 60);
     this.$('clk').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-    this.$('half').textContent = view.half === 1 ? '1ST' : '2ND';
+    this.$('half').textContent = view.half === 1 ? '1.ª' : '2.ª';
     if (view.score[0] !== this._sc0) { if (this._sc0 !== undefined) bump(this.$('s0')); this._sc0 = view.score[0]; }
     if (view.score[1] !== this._sc1) { if (this._sc1 !== undefined) bump(this.$('s1')); this._sc1 = view.score[1]; }
     if (ctl && this.roster) {

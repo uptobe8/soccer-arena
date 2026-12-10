@@ -42,9 +42,9 @@ export class MatchStats {
     const saves = pick('saves', this.saves), goalsBy = [0, 1].map((t) => this.goals.filter((g) => g.team === t && !g.own).length);
     const on = pick('shotsOn', this.on).map((v, t) => Math.max(v, saves[1 - t] + goalsBy[t]));
     const shots = pick('shots', this.shots).map((v, t) => Math.max(v, on[t]));
-    const rows = [['Possession', [pos0, 100 - pos0], '%'], ['Shots', shots], ['On target', on], ['Passes', pick('passes', this.passes)]];
-    if (S) rows.push(['Pass accuracy', [0, 1].map((t) => (S[t].passes ? Math.round(100 * S[t].passesOk / S[t].passes) : 0)), '%']);
-    rows.push(['Tackles', pick('tackles', this.tackles)], ['Saves', saves], ['Corners', this.corners], ['Fouls', pick('fouls', this.fouls)]);
+    const rows = [['Posesión', [pos0, 100 - pos0], '%'], ['Tiros', shots], ['A puerta', on], ['Pases', pick('passes', this.passes)]];
+    if (S) rows.push(['Precisión de pase', [0, 1].map((t) => (S[t].passes ? Math.round(100 * S[t].passesOk / S[t].passes) : 0)), '%']);
+    rows.push(['Entradas', pick('tackles', this.tackles)], ['Paradas', saves], ['Córneres', this.corners], ['Faltas', pick('fouls', this.fouls)]);
     return rows;
   }
 }

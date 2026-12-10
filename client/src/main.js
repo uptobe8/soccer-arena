@@ -39,11 +39,11 @@ const R = createRenderer(canvas);
 // it is lost a local match is held (nothing can be seen), online keeps sampling + sending input. On restore: environment map, shadow
 // and post targets rebuilt (R.restore), player shaders re-warmed, the frame clock reset, and a toast says what happened.
 let glLost = false;
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glLost = true; console.warn('WebGL context lost'); hud.toast('Graphics device reset - recovering...', 30); }, false);
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glLost = true; console.warn('WebGL context lost'); hud.toast('Reiniciando gráficos…', 30); }, false);
 canvas.addEventListener('webglcontextrestored', () => {
   glLost = false; try { R.restore(); } catch (err) { console.warn('restore failed, reloading', err); location.reload(); return; }
   if (players) players.warm = false; last = performance.now(); if (mode === 'local') { prev = curr; acc = 0; }
-  hud.toast('Graphics reset', 2.2);
+  hud.toast('Gráficos reiniciados', 2.2);
 }, false);
 const hud = new Hud(document.getElementById('hud'));
 const audio = new GameAudio();
@@ -57,7 +57,7 @@ const ball = new BallView(R.scene);
 R.listeners.push((q) => stadium.setQuality(q));
 R.listeners.push((q) => { KIT_FX.value = q === 'low' ? 0 : 1; });
 stadium.setQuality(R.quality);
-input.onCamera = () => { rig.toggle(); settings.camMode = rig.mode; saveSettings(); hud.toast(rig.mode === 'broadcast' ? 'Camera: Broadcast' : 'Camera: Pro', 1.4); };
+input.onCamera = () => { rig.toggle(); settings.camMode = rig.mode; saveSettings(); hud.toast(rig.mode === 'broadcast' ? 'Cámara: retransmisión' : 'Cámara: Pro', 1.4); };
 const stats = new MatchStats();
 
 const _ndc = new THREE.Vector3();
@@ -68,7 +68,7 @@ let practice = false, practiceReady = false, practiceVisualOffset = 0;
 const practiceHint = document.createElement('div');
 practiceHint.setAttribute('role', 'status');
 practiceHint.style.cssText = 'position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(8,16,29,.9);color:white;padding:7px 10px;border-radius:6px;font:13px/1.35 sans-serif;text-align:center;pointer-events:none;display:none;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box';
-practiceHint.textContent = 'Dribbling practice · WASD or left stick to move · Shift / RT to sprint · Ctrl / LT to shield · E or flick right stick for a skill · Backspace to reset';
+practiceHint.textContent = 'Entrenamiento de regates · WASD o joystick izquierdo para moverte · Shift / RT para correr · Ctrl / LT para proteger · E o joystick derecho para regatear · Retroceso para reiniciar';
 document.body.appendChild(practiceHint);
 let mode = 'menu', match = null, prev = null, curr = null, acc = 0, carry = null;
 let net = null, myTeam = 0, buf = new SnapBuffer(100), view = null;
@@ -159,7 +159,7 @@ const menu = new Menu(document.getElementById('menu'), {
 });
 
 function simStats() { return mode === 'local' && match && match.stats && !practice ? match.stats : null; }
-function names() { return roster ? [roster.teams[0].name, roster.teams[1].name] : ['Home', 'Away']; }
+function names() { return roster ? [roster.teams[0].name, roster.teams[1].name] : ['Inicio', 'Visitante']; }
 function toMenu() {
   paused = false; pausedUI = false; controlsOpen = false;
   if (net) { net.close(); net = null; }
@@ -184,7 +184,7 @@ function startLocal() {
   const tactics = { [myTeam]: { formation: menu.formation, instruction: menu.instruction } };
   match = Shared.createMatch({ halfLengthSec: settings.half * 60, humanTeams: [myTeam], seed, difficulty: menu.difficulty, assist: menu.assist, roster, tactics });
   curr = prev = Shared.getSnapshot(match); acc = 0; carry = null; rig.setFlip(false); beginPlay();
-  hud.lowerThird(`Kick-off · ${settings.half * 2} minute match`);
+  hud.lowerThird(`Saque inicial · Partido de ${settings.half * 2} minutos`);
 }
 
 
@@ -200,18 +200,18 @@ function startPractice(reset = false) {
 }
 
 async function goOnline(kind, code) {
-  mode = 'menu'; menu.loading('Connecting...');
+  mode = 'menu'; menu.loading('Conectando…');
   if (net) net.close();
   net = new NetClient();
   net.on('room', (m) => { myTeam = m.team ?? 0; menu.waiting(m.code); })
     .on('waiting', () => { if (net.code) menu.waiting(net.code); })
-    .on('start', (msg) => { onlineSquad = msg.squad; roster = msg.roster || originalRoster; hud.setRoster(roster); resetPlayers(); buf.clear(); pred.reset(); myTeam = net.team; mode = 'online'; view = null; rig.setFlip(false); beginPlay(); hud.lowerThird('Online match · Kick-off'); })
+    .on('start', (msg) => { onlineSquad = msg.squad; roster = msg.roster || originalRoster; hud.setRoster(roster); resetPlayers(); buf.clear(); pred.reset(); myTeam = net.team; mode = 'online'; view = null; rig.setFlip(false); beginPlay(); hud.lowerThird('Partido online · Saque inicial'); })
     .on('teamError', (msg) => { if (teamPanel?.open) teamPanel.notice(msg); else hud.toast(msg); })
     .on('snap', (s) => { buf.push(s); pred.onSnapshot(s, net.rtt, myTeam); onNetSnap(s); })
-    .on('opponent_left', () => { mode = 'menu'; hud.show(false); menu.message('OPPONENT LEFT', 'Your opponent disconnected'); })
+    .on('opponent_left', () => { mode = 'menu'; hud.show(false); menu.message('RIVAL DESCONECTADO', 'Tu rival se ha desconectado'); })
     .on('error', (msg) => menu.online(msg || 'Error'))
-    .on('close', () => { if (mode === 'online' || mode === 'menu' && net) { /* keep message if already shown */ if (mode === 'online') { mode = 'menu'; hud.show(false); menu.message('DISCONNECTED', 'Lost connection to server'); } } });
-  try { await net.connect(); } catch (e) { net = null; menu.online('Server unreachable'); return; }
+    .on('close', () => { if (mode === 'online' || mode === 'menu' && net) { /* keep message if already shown */ if (mode === 'online') { mode = 'menu'; hud.show(false); menu.message('DESCONECTADO', 'Conexión con el servidor perdida'); } } });
+  try { await net.connect(); } catch (e) { net = null; menu.online('Servidor no disponible'); return; }
   const tactics = { formation: menu.formation, instruction: menu.instruction };
   if (kind === 'create') net.create({ difficulty: menu.difficulty, assist: menu.assist, tactics, exhibition: !!settings.exhibition }); else net.join(code, tactics);
 }
@@ -256,7 +256,7 @@ function onEvent(e) {
     case 'substitution': {
       const club = roster.teams[e.team];
       const name = num => club.players.find(p => p.num === num)?.name || '#' + num;
-      hud.toast(`${club.short} · ${name(e.in)} on / ${name(e.out)} off`); break;
+      hud.toast(`${club.short} · ${name(e.in)} entra / ${name(e.out)} sale`); break;
     }
     case 'shot': audio.kick(Math.min(1, (e.speed ?? 25) / 32)); audio.rise(); rig.kick(0.15); rig.onShot(); stadium.react('shot'); lastShotAt = frameNow; lastShotPos = b ? { x: b.x, y: b.y, z: b.z, volley: b.y > 0.45 && b.y <= 1.3 && b.owner == null } : null; break;
     case 'touch': audio.touch(e.kind === 'trap' ? 0.7 : 0.35); break;
@@ -268,7 +268,7 @@ function onEvent(e) {
     case 'post': audio.post(); audio.nearMiss(); stadium.react('chance'); rig.kick(0.2); break;
     case 'tackle': audio.thud(0.7); break;
     case 'foul': audio.thud(0.7); audio.whistle('foul'); break;
-    case 'whistle': if (e.reason !== 'foul') audio.whistle(e.reason === 'kickoff' ? 'kickoff' : undefined); if (e.reason === 'offside') hud.banner('OFFSIDE', '', 1.6); break;
+    case 'whistle': if (e.reason !== 'foul') audio.whistle(e.reason === 'kickoff' ? 'kickoff' : undefined); if (e.reason === 'offside') hud.banner('FUERA DE JUEGO', '', 1.6); break;
     case 'advantage': hud.advantage(2.5); break;
   }
 }
@@ -299,10 +299,10 @@ function goalScored(scoring) {
     const og = !!(ge && ge.ownGoal), op = og && lastToucher != null && view ? view.players.find((q) => q.id === lastToucher && q.team !== scoring) : null, who0 = sp || op;
     const club = who0 ? roster.teams[who0.team] : null, rp = who0 && club ? club.players.find((q) => q.num === who0.num) || club.bench?.find((q) => q.num === who0.num) : null;
     const surname = rp ? rp.name.split(' ').pop() : who0 ? '#' + who0.num : null;
-    const who = og ? `${surname || 'Own goal'} (OG)` : surname || roster.teams[scoring].name;
+    const who = og ? `${surname || 'Gol en propia puerta'} (PP)` : surname || roster.teams[scoring].name;
     const minute = view ? Math.min(view.half === 1 ? 45 : 90, Math.floor(view.matchClock) + 1) : null, sc = view ? view.score : [0, 0];
     hud.goal({ color: roster.teams[scoring].colors.primary, scorer: who, minute, line: `${roster.teams[0].short} ${sc[0]}-${sc[1]} ${roster.teams[1].short}` });
-    stats.goal(scoring, og ? surname || 'Own goal' : who, minute, og);
+    stats.goal(scoring, og ? surname || 'Gol en propia puerta' : who, minute, og);
     goalCard = { name: rp ? rp.name : who, num: who0 ? who0.num : null, color: (club || roster.teams[scoring]).colors.primary, club: (club || roster.teams[scoring]).name, minute, og }; }
   // the celebration plays first (scorer's run + knee slide, team-mates arriving), then the replay. Online the server's goal pause keeps
   // running during the replay. Measured in a two-browser match (pass 21): with a fixed timing the replay ran until 6.5 s after the goal
@@ -323,7 +323,7 @@ function goalScored(scoring) {
   if (shotDist > 22) style = 'airplane'; else if (header) style = 'sky';
   if (minute >= 80 && (diff === 0 || diff === 1)) style = 'knee';
   const set = shotDist > 22 ? 'b' : header ? 'c' : nGoals % 2 ? 'c' : 'a';
-  if (goalCard) goalCard.how = goalCard.og ? 'Own goal' : header ? 'Header' : shotDist > 22 ? `${Math.round(shotDist)} m strike` : shotDist > 0 ? 'Finish from ' + Math.max(1, Math.round(shotDist)) + ' m' : '';
+  if (goalCard) goalCard.how = goalCard.og ? 'Gol en propia puerta' : header ? 'Remate de cabeza' : shotDist > 22 ? `${Math.round(shotDist)} m de distancia` : shotDist > 0 ? 'Remate desde ' + Math.max(1, Math.round(shotDist)) + ' m' : '';
   replayPending = { at: frameNow + plan.cele * 1000, goalT: frameNow / 1000, plan, scorer: scorerId, set, card: goalCard }; goalCard = null;
   if (plan.off && online) replayPending = null; // online + replays off: the live goal pause (celebration, walk back) runs to the server's kick-off
   hud.goalDur(Math.min(3.6, plan.cele + 0.5)); // the GOAL graphic is gone by the cut
@@ -379,7 +379,7 @@ function togglePause() { setPaused(!pausedUI); }
 function toggleControls() { if (mode === 'menu') { return; } if (pausedUI) { setPaused(false); return; } controlsOpen = !controlsOpen; if (controlsOpen) menu.controls(CONTROLS_HTML); else menu.clear(); }
 input.onPause = togglePause; input.onControls = toggleControls;
 const touch = new TouchControls(input, document.getElementById('app'), { onPause: () => { if (!pausedUI) setPaused(true); },
-  onEnable: () => { practiceHint.textContent = 'Dribbling practice · left thumb to move (push to the edge to sprint) · pause button for the menu'; } });
+  onEnable: () => { practiceHint.textContent = 'Entrenamiento de regates · pulgar izquierdo para moverte (al borde para correr) · pausa para abrir el menú'; } });
 
 // ---- frame
 // Debug instrumentation (window.__game.dbg.poss): per-sim-tick possession accounting for the local match.
@@ -463,7 +463,7 @@ function tick(now, dt) {
     if (view) view = applyPrediction(view);
   }
   if (view && mode !== 'menu' && !replay) { ring.push({ t: now / 1000, v: view }); while (ring.length && ring[0].t < now / 1000 - 10) ring.shift(); }
-  if (replayPending && !replayPending.wiped && now >= replayPending.at - 380 && mode !== 'menu' && !paused) { replayPending.wiped = true; hud.wipe(replayPending.plan.off ? '' : 'REPLAY'); } // sting covers the cut into the replay
+  if (replayPending && !replayPending.wiped && now >= replayPending.at - 380 && mode !== 'menu' && !paused) { replayPending.wiped = true; hud.wipe(replayPending.plan.off ? '' : 'REPETICIÓN'); } // sting covers the cut into the replay
   if (replayPending && now >= replayPending.at && mode !== 'menu' && !paused) startReplay(now);
   const liveView = view;
   if (replay && mode === 'online' && liveView && liveView.phase !== 'goal') endReplay(); // never let a replay cover live play
@@ -474,7 +474,7 @@ function tick(now, dt) {
     if (dbg.viewHook) view = dbg.viewHook(view, dt) || view;
     if (!replay && !dbg.noFoulHold) { view = foulHold.apply(view, events, dt); const st = foulHold.started; // pass 28: hold the broadcast camera on a foul before the set piece
       if (st?.foul) { const by = view.players.find((q) => q.id === st.foul.by), tm = by && roster.teams[by.team], rp = tm && [...(tm.players || []), ...(tm.bench || [])].find((q) => q.num === by.num);
-        if (by && tm) { hud.replayCard({ color: tm.colors.primary, num: by.num, name: rp ? rp.name : '#' + by.num, club: tm.name, how: st.reason === 'penalty' ? 'Foul · penalty' : 'Foul' }); foulCard = true; } }
+        if (by && tm) { hud.replayCard({ color: tm.colors.primary, num: by.num, name: rp ? rp.name : '#' + by.num, club: tm.name, how: st.reason === 'penalty' ? 'Falta · penalti' : 'Falta' }); foulCard = true; } }
       if (foulCard && !foulHold.active) { foulCard = false; hud.replayCard(null); } }
     if (!replay && director.active) view = director.apply(view); // goal pause: staged celebration (view only)
     if (!replay && !dbg.noStage) view = spDirector.apply(view);
@@ -484,10 +484,10 @@ function tick(now, dt) {
     goalCool -= dt;
     if (!replay && view.phase !== lastPhase) {
       if (view.phase === 'halftime') { if (!teamPanel?.open) menu.halftime(view.score, names(), statsHtml(stats, simStats(), roster)); audio.whistle('end'); }
-      else if (lastPhase === 'halftime') { if (!teamPanel?.open) menu.clear(); hud.lowerThird(`Second half · ${view.score[0]}-${view.score[1]}`); }
+      else if (lastPhase === 'halftime') { if (!teamPanel?.open) menu.clear(); hud.lowerThird(`Segunda parte · ${view.score[0]}-${view.score[1]}`); }
       if (view.phase === 'fulltime' && !ended) { ended = true; audio.whistle('end'); menu.fulltime(view.score, names(), mode === 'online', false, statsHtml(stats, simStats(), roster)); }
       if (view.phase === 'kickoff' && lastPhase === 'fulltime') { ended = false; menu.clear(); }
-      if (view.phase === 'freekick' && view.setPiece && view.setPiece.indirect) hud.toast('INDIRECT FREE KICK', 2.5);
+      if (view.phase === 'freekick' && view.setPiece && view.setPiece.indirect) hud.toast('TIRO LIBRE INDIRECTO', 2.5);
       if ((view.phase === 'goalkick' || view.phase === 'corner') && frameNow - lastShotAt < 2500) { stadium.react('chance'); audio.nearMiss(); } // a shot just wide / turned round the post: the crowd rises (pass 22: and swells)
       // the sim PLACES players at a set piece and at the kick-off after a goal (no walk): hide the jump behind a short dip to black
       if (lastPhase && ((view.phase === 'kickoff' && lastPhase === 'goal') || ((view.phase === 'freekick' || view.phase === 'corner') && view.setPiece?.aim) || (view.phase === 'throwin' && view.setPiece?.snap))) fadeK = view.phase === 'kickoff' ? 1 : view.phase === 'throwin' ? 0.6 : 0.9; // pass 22: a far throw-in taker is placed at the ball
@@ -607,14 +607,14 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', (e) => { audio.init(); if (e.target.closest && e.target.closest('.btn')) audio.click(); });
 
 (async function boot() {
-  menu.loading('Loading...');
+  menu.loading('Cargando…');
   const qs = new URLSearchParams(location.search);
   if (qs.get('squads') === 'ceo') settings.exhibition = true;
   if (qs.get('replays')) dbg.replays = normMode(qs.get('replays')); // test hook (pass 24); the menu setting is settings.replays
   const initialQuality = qs.get('q') || settings.quality;
   if (initialQuality === 'low' || initialQuality === 'medium' || initialQuality === 'high') R.setQuality(initialQuality);
   roster = await fetch('/roster.json', { signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined }).then((r) => r.json()).catch(() => null); // pass 21: a stalled request falls back to the built-in teams instead of holding the boot
-  if (!roster) roster = { teams: [{ name: 'Home', short: 'HOM', colors: { primary: '#1b3f94', secondary: '#8c1c3a', shorts: '#14285e', socks: '#8c1c3a', gk: '#e8c21a' }, players: [] }, { name: 'Away', short: 'AWY', colors: { primary: '#f4f4f4', secondary: '#f4f4f4', shorts: '#f4f4f4', socks: '#f4f4f4', gk: '#2c9a5a' }, players: [] }] };
+  if (!roster) roster = { teams: [{ name: 'Local', short: 'HOM', colors: { primary: '#1b3f94', secondary: '#8c1c3a', shorts: '#14285e', socks: '#8c1c3a', gk: '#e8c21a' }, players: [] }, { name: 'Visitante', short: 'AWY', colors: { primary: '#f4f4f4', secondary: '#f4f4f4', shorts: '#f4f4f4', socks: '#f4f4f4', gk: '#2c9a5a' }, players: [] }] };
   originalRoster = roster;
   await hud.setRoster(roster);
   try { assets = await loadAssets(R.renderer.capabilities.getMaxAnisotropy(), false, (l, t) => menu.progress && menu.progress(l / t)); } catch (e) { console.warn('assets failed, using procedural players', e); assets = null; }

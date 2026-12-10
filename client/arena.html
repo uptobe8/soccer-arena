@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -117,51 +117,51 @@
 <body>
 <div id="app">
   <header>
-    <div class="brand"><span id="conn" title="Connection status"></span><span><b>Soccer Arena</b></span></div>
+    <div class="brand"><span id="conn" title="Estado de conexión"></span><span><b>Soccer Arena</b></span></div>
     <div id="board">
-      <div class="tn h"><span id="n0">Home</span><img class="board-crest" id="bc0" alt="" hidden><span class="chip" id="c0"></span></div>
+      <div class="tn h"><span id="n0">Inicio</span><img class="board-crest" id="bc0" alt="" hidden><span class="chip" id="c0"></span></div>
       <div id="score">0 – 0</div>
-      <div class="tn"><span class="chip" id="c1"></span><img class="board-crest" id="bc1" alt="" hidden><span id="n1">Away</span></div>
+      <div class="tn"><span class="chip" id="c1"></span><img class="board-crest" id="bc1" alt="" hidden><span id="n1">Visitante</span></div>
       <div id="clock">0'</div>
     </div>
-    <div class="hright"><span id="phase"></span><b id="left" title="Real time remaining">–:––</b>
-      <button class="btn" id="analysis" aria-pressed="false">Analysis</button>
-      <details class="arena-tools"><summary>Match menu</summary><div><button class="btn" id="recs">Recordings</button><button class="btn" id="newmatch">New match</button><a class="btn" id="back" href="/">Home</a></div></details>
+    <div class="hright"><span id="phase"></span><b id="left" title="Tiempo real restante">–:––</b>
+      <button class="btn" id="analysis" aria-pressed="false">Análisis</button>
+      <details class="arena-tools"><summary>Menú del partido</summary><div><button class="btn" id="recs">Grabaciones</button><button class="btn" id="newmatch">Nuevo partido</button><a class="btn" id="back" href="/">Inicio</a></div></details>
     </div>
   </header>
   <section class="side" id="home"></section>
   <main id="pitch"><canvas id="game"></canvas><div id="banner"></div><div id="loading"></div>
     <div id="bar">
-      <span id="rp" class="hide"><button class="btn" id="rpplay" title="Play / pause (space)">▶</button>
-        <select id="rpspeed" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+      <span id="rp" class="hide"><button class="btn" id="rpplay" title="Reproducir / pausar (espacio)">▶</button>
+        <select id="rpspeed" title="Velocidad de reproducción"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
         <span id="scrubwrap"><span id="marks"></span><input type="range" id="scrub" min="0" max="1000" value="0" step="1" /></span><span id="rptime">0:00 / 0:00</span></span>
       <span class="grow"></span>
-      <select id="vq" title="Video quality"><option value="720p" title="1280×720, about 2.5 Mbit/s">720p</option><option value="1080p" title="1920×1080, about 5 Mbit/s">1080p</option></select>
-      <label class="chk" title="Burn the scoreboard and brain versions into the video"><input type="checkbox" id="vov" checked /> overlay</label>
-      <button class="btn" id="vrec" title="Record what you are watching to a WebM file">● Record</button>
-      <button class="btn hide" id="vexp" title="Export video: play the whole recording from the start and save it as a video file">Export video</button>
+      <select id="vq" title="Calidad de vídeo"><option value="720p" title="1280×720, about 2.5 Mbit/s">720p</option><option value="1080p" title="1920×1080, about 5 Mbit/s">1080p</option></select>
+      <label class="chk" title="Incluir marcador y versiones tácticas en el vídeo"><input type="checkbox" id="vov" checked /> superposición</label>
+      <button class="btn" id="vrec" title="Grabar lo que estás viendo en WebM">● Grabar</button>
+      <button class="btn hide" id="vexp" title="Exportar la grabación completa como vídeo">Exportar vídeo</button>
     </div><div id="final"><div><h1 id="finalscore"></h1><p id="finalline"></p><p id="finalsub"></p></div></div></main>
   <section class="side" id="away"></section>
   <footer id="timeline"><svg id="tl" preserveAspectRatio="none"></svg></footer>
 </div>
 <div id="tip"></div>
-<div id="reclist"><div class="card"><h1>Recordings</h1><p>Choose a match to watch it again.</p><div class="scroll" id="recrows"></div><div class="foot"><div class="grow"></div><button class="btn" id="recclose">Close</button></div></div></div>
+<div id="reclist"><div class="card"><h1>Grabaciones</h1><p>Elige un partido para volver a verlo.</p><div class="scroll" id="recrows"></div><div class="foot"><div class="grow"></div><button class="btn" id="recclose">Cerrar</button></div></div></div>
 <div id="start" class="setup-screen on">
   <div class="setup-wrap">
-    <nav class="setup-nav" aria-label="AI match setup"><button class="setup-back" id="cancelstart">Back</button><ol class="setup-trail"><li>Home</li><li id="path-pick" aria-current="page">Agent vs Agent</li><li id="path-ready" hidden>Kickoff</li></ol></nav>
+    <nav class="setup-nav" aria-label="Configurar partido de IA"><button class="setup-back" id="cancelstart">Atrás</button><ol class="setup-trail"><li>Inicio</li><li id="path-pick" aria-current="page">IA contra IA</li><li id="path-ready" hidden>Saque inicial</li></ol></nav>
     <div id="arena-picks">
-      <h1 tabindex="-1">Choose your clubs.</h1>
+      <h1 tabindex="-1">Elige tus clubes</h1>
       <div class="club-versus"><div id="cfg0"></div><span class="versus" aria-hidden="true">VS</span><div id="cfg1"></div></div>
-      <div class="club-selection-footer"><p class="ratings-note">Ratings are cosmetic.</p><button class="setup-primary" id="arena-next" disabled>Continue</button></div>
+      <div class="club-selection-footer"><p class="ratings-note">Las valoraciones son orientativas.</p><button class="setup-primary" id="arena-next" disabled>Continuar</button></div>
     </div>
     <div id="arena-ready" hidden>
-      <h1 tabindex="-1">Ready for kickoff?</h1>
+      <h1 tabindex="-1">¿Preparado para empezar?</h1>
       <div class="review-versus" id="model-review"></div>
       <div class="setup-panel">
-        <div class="setup-fields"><div class="setup-field"><label for="minutes">Match length in real minutes</label><input type="number" id="minutes" min="6" max="90" step="1" value="10" required></div></div>
-        <details class="setup-advanced"><summary>More match options</summary><label for="seed">Match seed</label><input type="text" id="seed" placeholder="Random" autocomplete="off"></details>
+        <div class="setup-fields"><div class="setup-field"><label for="minutes">Duración real en minutos</label><input type="number" id="minutes" min="6" max="90" step="1" value="10" required></div></div>
+        <details class="setup-advanced"><summary>Más opciones de partido</summary><label for="seed">Semilla del partido</label><input type="text" id="seed" placeholder="Aleatoria" autocomplete="off"></details>
       </div>
-      <div class="setup-actions"><p class="setup-note" id="startnotice"></p><button class="setup-primary" id="go">Kick off</button></div>
+      <div class="setup-actions"><p class="setup-note" id="startnotice"></p><button class="setup-primary" id="go">Empezar partido</button></div>
     </div>
     <p class="setup-error" id="starterr" role="alert"></p>
   </div>

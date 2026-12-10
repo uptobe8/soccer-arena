@@ -24,12 +24,12 @@ export class TeamSheet {
     this.submit = submit;
     this.panel = element('section', null, 'overlay team-sheet');
     this.panel.setAttribute('role', 'dialog');
-    this.panel.setAttribute('aria-label', 'Team management');
+    this.panel.setAttribute('aria-label', 'Gestión del equipo');
     this.panel.innerHTML = `<div class="sheet-frame">
-      <header class="sheet-head"><div><span class="sheet-club"></span><h1>Team management</h1></div><button class="sheet-close" type="button">Return to match</button></header>
-      <div class="sheet-body"><div><div class="sheet-tactics"></div><div class="sheet-pitch" aria-label="Starting lineup"><i class="sheet-half"></i><i class="sheet-box"></i><i class="sheet-box top"></i></div></div>
-      <div class="sheet-subs"><h2>Substitutions</h2><div class="sheet-remaining"></div><div class="sheet-athlete"><img class="sheet-portrait" alt="" hidden><p class="sheet-selected"></p></div><div class="sheet-in"></div>
-        <table><caption>Player ratings</caption><thead><tr><th>Attribute</th><th>Off</th><th>On</th></tr></thead><tbody></tbody></table>
+      <header class="sheet-head"><div><span class="sheet-club"></span><h1>Gestión del equipo</h1></div><button class="sheet-close" type="button">Volver al partido</button></header>
+      <div class="sheet-body"><div><div class="sheet-tactics"></div><div class="sheet-pitch" aria-label="Once titular"><i class="sheet-half"></i><i class="sheet-box"></i><i class="sheet-box top"></i></div></div>
+      <div class="sheet-subs"><h2>Cambios</h2><div class="sheet-remaining"></div><div class="sheet-athlete"><img class="sheet-portrait" alt="" hidden><p class="sheet-selected"></p></div><div class="sheet-in"></div>
+        <table><caption>Player ratings</caption><thead><tr><th>Attribute</th><th>Desactivadas</th><th>On</th></tr></thead><tbody></tbody></table>
         <button class="sheet-confirm" type="button"></button><div class="sheet-pending"></div><div class="sheet-notice" role="status"></div></div></div></div>`;
     this.$ = s => this.panel.querySelector(s);
     this.$('.sheet-club').textContent = club.name;
@@ -39,9 +39,9 @@ export class TeamSheet {
       if (event.code === 'Escape' || event.code === 'KeyP') { event.preventDefault(); close(); }
     });
     this.panel.addEventListener('keyup', event => event.stopPropagation());
-    const formation = field('Formation', 'team-formation');
+    const formation = field('Formación', 'team-formation');
     for (const key of Object.keys(FORMATIONS)) formation.select.add(option(key, key));
-    const instruction = field('Defensive approach', 'team-instruction');
+    const instruction = field('Planteamiento defensivo', 'team-instruction');
     for (const [key, name] of Object.entries(INSTRUCTIONS)) instruction.select.add(option(key, name));
     this.$('.sheet-tactics').append(formation.wrapper, instruction.wrapper);
     this.formation = formation.select;
@@ -78,7 +78,7 @@ export class TeamSheet {
       this.out = (this.players.find(p => p.id === this.slotId && p.cards !== 2) || this.players.find(p => (p.controlled || p.id === controlled) && p.role !== 'GK' && p.cards !== 2) || this.players.find(p => p.role === 'FW' && p.cards !== 2) || this.players[0]).num;
     }
     this.renderPitch();
-    this.$('.sheet-remaining').textContent = `${sheet.used} of ${SUB_LIMIT} used${sheet.pending.length ? ' · ' + sheet.pending.length + ' queued' : ''}`;
+    this.$('.sheet-remaining').textContent = `${sheet.used} de ${SUB_LIMIT} utilizados${sheet.pending.length ? ' · ' + sheet.pending.length + ' pendientes' : ''}`;
     const pending = this.$('.sheet-pending');
     pending.replaceChildren();
     for (const change of sheet.pending) {
@@ -98,7 +98,7 @@ export class TeamSheet {
       const name = athlete?.name || `#${player.num}`;
       const btn = element('button', null, 'sheet-player');
       btn.type = 'button'; btn.dataset.number = player.num; btn.disabled = player.cards === 2;
-      btn.setAttribute('aria-label', `Select ${name}, ${player.role}, number ${player.num}`);
+      btn.setAttribute('aria-label', `Seleccionar ${name}, ${player.role}, dorsal ${player.num}`);
       btn.style.left = (50 + width * 1.44) + '%';
       btn.style.top = (89 - depth * 1.21) + '%';
       btn.append(element('b', player.num), element('span', name.split(' ').pop()));
@@ -142,6 +142,6 @@ export class TeamSheet {
     const reserved = this.sheet.pending.some(s => s.out === this.out);
     const button = this.$('.sheet-confirm');
     button.disabled = !incoming || reserved || this.sheet.used + this.sheet.pending.length >= SUB_LIMIT;
-    button.textContent = reserved ? 'Substitution queued' : this.phase === 'play' ? 'Queue for next stoppage' : 'Make substitution';
+    button.textContent = reserved ? 'Cambio pendiente' : this.phase === 'play' ? 'Programar para la próxima interrupción' : 'Realizar cambio';
   }
 }

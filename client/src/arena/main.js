@@ -47,21 +47,21 @@ function buildPanel(t) {
   const el = $(SIDE[t]);
   el.innerHTML = `
     <article class="manager-card" id="manager${t}" data-phase="watching" data-club="neutral">
-      <div class="manager-heading"><span class="manager-eyebrow" id="manager-family${t}">${t ? 'Away' : 'Home'} manager</span>
-        <h2><span class="chip" id="pc${t}"></span><span id="pn${t}">Waiting for a model</span><span class="ver" id="pv${t}">v1</span></h2></div>
+      <div class="manager-heading"><span class="manager-eyebrow" id="manager-family${t}">${t ? 'Visitante' : 'Inicio'} · entrenador</span>
+        <h2><span class="chip" id="pc${t}"></span><span id="pn${t}">Esperando un modelo</span><span class="ver" id="pv${t}">v1</span></h2></div>
       <div class="manager-touchline">
         <div class="manager-figure" aria-hidden="true"><div class="manager-skeleton"><i class="manager-coat"></i><i class="manager-arm left"></i><i class="manager-arm right"></i><i class="manager-leg left"></i><i class="manager-leg right"></i></div><div class="manager-face"><img id="manager-face${t}" alt="" hidden><b id="manager-mark${t}">AI</b></div><i class="manager-shadow"></i></div>
-        <div class="manager-speech"><div class="manager-phase"><i></i><span id="ps${t}" role="status">Watching play</span></div><p id="pt${t}">Waiting for the first instruction.</p><small id="pl${t}">Starting tactics</small></div>
+        <div class="manager-speech"><div class="manager-phase"><i></i><span id="ps${t}" role="status">Observando el juego</span></div><p id="pt${t}">Esperando la primera instrucción.</p><small id="pl${t}">Táctica inicial</small></div>
       </div>
     </article>
-    <div class="code-heading"><span><i></i> brain.js</span><button class="code-tour" id="tour${t}" type="button" aria-pressed="true">Auto scroll</button></div>
-    <div class="tabs"><button data-tab="diff" id="tb${t}d">Changes</button><button data-tab="code" id="tb${t}c">Code</button><span class="delta" id="pd${t}"></span></div>
-    <div class="code" id="code${t}" tabindex="0" role="region" aria-label="${t ? 'Away' : 'Home'} manager tactics code"></div>
-    <details class="manager-telemetry"><summary>Technical details</summary>
+    <div class="code-heading"><span><i></i> brain.js</span><button class="code-tour" id="tour${t}" type="button" aria-pressed="true">Desplazamiento automático</button></div>
+    <div class="tabs"><button data-tab="diff" id="tb${t}d">Cambios</button><button data-tab="code" id="tb${t}c">Código</button><span class="delta" id="pd${t}"></span></div>
+    <div class="code" id="code${t}" tabindex="0" role="region" aria-label="${t ? 'Visitante' : 'Inicio'} código táctico del entrenador"></div>
+    <details class="manager-telemetry"><summary>Detalles técnicos</summary>
       <div class="meta"><span id="pa${t}">–</span><span class="model" id="pm${t}"></span></div>
       <div class="health">
-        <div id="h${t}ms"><b>–</b><span>ms/call</span></div><div id="h${t}err"><b>0</b><span>errors</span></div>
-        <div id="h${t}to"><b>0</b><span>timeouts</span></div><div id="h${t}inv"><b>0</b><span>invalid</span></div><div id="h${t}kill"><b>0</b><span>restarts</span></div>
+        <div id="h${t}ms"><b>–</b><span>ms/llamada</span></div><div id="h${t}err"><b>0</b><span>errores</span></div>
+        <div id="h${t}to"><b>0</b><span>tiempos agotados</span></div><div id="h${t}inv"><b>0</b><span>no válidos</span></div><div id="h${t}kill"><b>0</b><span>reinicios</span></div>
       </div><div class="alog" id="log${t}"></div>
     </details>`;
   for (const button of el.querySelectorAll('.tabs button')) button.onclick = () => { ui[t].tab = button.dataset.tab; ui[t].shown = null; renderPanel(t); };
@@ -87,13 +87,13 @@ function renderManager(t) {
   ui[t].managerKey = key;
   const card = $(`manager${t}`);
   card.dataset.phase = activity.phase; card.dataset.club = identity.club;
-  $(`manager-family${t}`).textContent = `${t ? 'Away' : 'Home'} · ${identity.family} manager`;
+  $(`manager-family${t}`).textContent = `${t ? 'Visitante' : 'Inicio'} · ${identity.family} · entrenador`;
   const face = $(`manager-face${t}`); face.hidden = !identity.logo; if (identity.logo && face.getAttribute('src') !== identity.logo) face.src = identity.logo;
   $(`manager-mark${t}`).hidden = !!identity.logo;
   $(`ps${t}`).textContent = activity.label;
   $(`ps${t}`).title = agent?.error || '';
   $(`pt${t}`).textContent = activity.message;
-  $(`pl${t}`).textContent = version.n === 1 ? 'Starting tactics' : `Tactics v${version.n} · ${ui[t].pinned ? 'viewing' : 'live from'} ${Math.floor(version.liveAt.clock)}′`;
+  $(`pl${t}`).textContent = version.n === 1 ? 'Táctica inicial' : `Táctica v${version.n} · ${ui[t].pinned ? 'visualizando' : 'desde'} ${Math.floor(version.liveAt.clock)}′`;
 }
 
 function renderPanel(t) {
@@ -116,7 +116,7 @@ function renderPanel(t) {
     $(`tb${t}d`).classList.toggle('on', tab === 'diff'); $(`tb${t}c`).classList.toggle('on', tab === 'code');
     $(`tb${t}d`).disabled = !prev;
     if (tab === 'diff') { const d = renderDiff(prev.code, v.code); box.innerHTML = d.html; $(`pd${t}`).innerHTML = `v${prev.n} → v${v.n} <span class="a">+${d.added}</span> <span class="d">−${d.removed}</span>`; }
-    else { box.innerHTML = renderCode(v.code, prev ? prev.code : null); $(`pd${t}`).textContent = `${v.code.split('\n').length} lines`; }
+    else { box.innerHTML = renderCode(v.code, prev ? prev.code : null); $(`pd${t}`).textContent = `${v.code.split('\n').length} líneas`; }
     box.scrollTop = 0;
     if (tab === 'code' && prev) { const first = box.querySelector('.ln.add'); if (first) box.scrollTop = Math.max(0, first.offsetTop - 40); }
     codeTours[t]?.reset();
@@ -156,7 +156,7 @@ function renderHeader() {
   clockNow = clock;
   $('score').textContent = `${sc[0]} – ${sc[1]}`;
   $('clock').textContent = `${Math.floor(clock)}'`;
-  $('phase').textContent = player ? '' : S.over ? 'full time' : phase === 'halftime' ? 'half-time' : lastSnap ? (lastSnap.half === 1 ? '1st half' : '2nd half') : '';
+  $('phase').textContent = player ? '' : S.over ? 'final' : phase === 'halftime' ? 'descanso' : lastSnap ? (lastSnap.half === 1 ? '1.ª parte' : '2.ª parte') : '';
   const left = S.over ? 0 : Math.max(0, leftAt.s - (phase === 'halftime' || phase === 'goal' ? 0 : (performance.now() - leftAt.t) / 1000));
   $('left').textContent = player ? `${fmtLeft(player.T - player.t0)} / ${fmtLeft(player.duration)}` : fmtLeft(left);
 }
@@ -179,8 +179,8 @@ function showFinal() {
   if (!S?.over || !S.result || player) { $('final').classList.remove('on'); return; }
   const r = S.result, names = [0, 1].map(t => managerIdentity(S.agents?.[t], t).name);
   $('finalscore').textContent = `${names[0]} ${r.score[0]} – ${r.score[1]} ${names[1]}`;
-  $('finalline').textContent = r.reason !== 'fulltime' ? 'Match stopped' : r.winner < 0 ? 'Draw' : `${names[r.winner]} wins`;
-  $('finalsub').textContent = `${S.teams[0].versions.length} tactical plans · ${S.teams[1].versions.length} tactical plans`;
+  $('finalline').textContent = r.reason !== 'fulltime' ? 'Partido detenido' : r.winner < 0 ? 'Empate' : `${names[r.winner]} gana`;
+  $('finalsub').textContent = `${S.teams[0].versions.length} planes tácticos · ${S.teams[1].versions.length} planes tácticos`;
   $('final').classList.add('on');
 }
 
@@ -385,11 +385,11 @@ async function kickOff() {
 
 // ------------------------------------------------------------------ recordings list
 async function showRecordings() {
-  $('reclist').classList.add('on'); $('recrows').textContent = 'Loading…';
+  $('reclist').classList.add('on'); $('recrows').textContent = 'Cargando…';
   try {
     const { recordings } = await (await fetch('/arena/api/recordings')).json();
-    if (!recordings.length) { $('recrows').textContent = 'No recordings yet: they appear here as soon as a match has been played.'; return; }
-    $('recrows').innerHTML = `<table><tr><th>When</th><th>Match</th><th>Agents</th><th>Length</th><th>Size</th></tr>${recordings.map((r) => `<tr class="r" data-name="${esc(r.name)}" title="${esc(r.name)}"><td>${esc((r.createdAt || '').replace('T', ' ').slice(0, 16))}${r.live ? ' · live' : ''}</td><td>${esc(r.teams.join(' v '))}</td><td>${esc(r.agents.join(' v '))}</td><td>${r.minutes ?? '?'} min</td><td>${(r.bytes / 1048576).toFixed(2)} MB</td></tr>`).join('')}</table>`;
+    if (!recordings.length) { $('recrows').textContent = 'Todavía no hay grabaciones. Aparecerán cuando se dispute un partido.'; return; }
+    $('recrows').innerHTML = `<table><tr><th>Fecha</th><th>Partido</th><th>Agentes</th><th>Duración</th><th>Tamaño</th></tr>${recordings.map((r) => `<tr class="r" data-name="${esc(r.name)}" title="${esc(r.name)}"><td>${esc((r.createdAt || '').replace('T', ' ').slice(0, 16))}${r.live ? ' · live' : ''}</td><td>${esc(r.teams.join(' v '))}</td><td>${esc(r.agents.join(' v '))}</td><td>${r.minutes ?? '?'} min</td><td>${(r.bytes / 1048576).toFixed(2)} MB</td></tr>`).join('')}</table>`;
     for (const tr of $('recrows').querySelectorAll('tr.r')) tr.onclick = () => { location.href = `/arena?replay=${encodeURIComponent(tr.dataset.name)}`; };
   } catch (e) { $('recrows').textContent = `Could not list recordings: ${e.message}`; }
 }
@@ -413,10 +413,10 @@ function syncReplay(force) { // panels, header and scrub bar follow the playhead
   $('rptime').textContent = `${fmtLeft(player.T - player.t0)} / ${fmtLeft(player.duration)} · ${Math.floor(clock)}'`;
 }
 async function startReplay(sc) {
-  $('newmatch').classList.add('hide'); $('conn').classList.add('on'); document.querySelector('.brand span:last-child').innerHTML = '<b>Soccer Arena</b> · REPLAY';
+  $('newmatch').classList.add('hide'); $('conn').classList.add('on'); document.querySelector('.brand span:last-child').innerHTML = '<b>Soccer Arena</b> · REPETICIÓN';
   if (STATIC) staticChrome();
-  else { const live = document.createElement('a'); live.className = 'btn'; live.href = '/arena'; live.textContent = 'Live match'; $('recs').after(live); }
-  $('loading').textContent = 'Loading recording…';
+  else { const live = document.createElement('a'); live.className = 'btn'; live.href = '/arena'; live.textContent = 'Partido en directo'; $('recs').after(live); }
+  $('loading').textContent = 'Cargando grabación…';
   const rec = await loadRecording(STATIC ? `${import.meta.env.BASE_URL}assets/arena/${replayName}` : `/arena/recordings/${encodeURIComponent(replayName)}`);
   player = createReplayPlayer(rec);
   roster = rec.header.roster || null;
@@ -475,7 +475,7 @@ function staticChrome() { // static site: match picker, the "what is this" note,
 
 // ------------------------------------------------------------------ video
 function shotInfo() { // what the video overlay shows
-  const css = getComputedStyle(document.documentElement), info = S?.teamsInfo || config?.teams || [{ name: 'Home' }, { name: 'Away' }];
+  const css = getComputedStyle(document.documentElement), info = S?.teamsInfo || config?.teams || [{ name: 'Local' }, { name: 'Visitante' }];
   return {
     names: [0, 1].map(t => managerIdentity(S?.agents?.[t], t).name), colors: [css.getPropertyValue('--home').trim() || '#4f86ff', css.getPropertyValue('--away').trim() || '#f2f2f2'],
     score: lastSnap ? lastSnap.score : [0, 0], clock: lastSnap ? lastSnap.matchClock : 0,
@@ -488,7 +488,7 @@ async function toggleRecord() {
   const b = $('vrec');
   try {
     if (!video.active) { const q = video.start($('vq').value, $('vov').checked); b.classList.add('on'); b.textContent = '■ Save'; banner(`Recording ${q.w}×${q.h} (${q.mime.replace('video/', '')})`); return; }
-    const out = await video.stop(); b.classList.remove('on'); b.textContent = '● Record';
+    const out = await video.stop(); b.classList.remove('on'); b.textContent = '● Grabar';
     if (out) { download(out.blob, videoName()); banner(`Saved ${(out.blob.size / 1048576).toFixed(1)} MB · ${out.seconds.toFixed(0)} s (${((out.blob.size / 1048576) / (out.seconds / 60)).toFixed(1)} MB per minute)`, 6000); window.__lastVideo = { bytes: out.blob.size, seconds: out.seconds, mime: out.mime, url: qs.has('test') ? URL.createObjectURL(out.blob) : null }; }
   } catch (e) { banner(e.message, 5000); }
 }

@@ -66,21 +66,21 @@ export class SetPieceView {
      if (shown) {
       const preview = r.delivery || charge;
       const kind = deliveryKind(r, preview?.kind), target = deliveryTarget(r, kind);
-      const title = r.penalty ? 'Penalty' : r.type === 'corner' ? 'Corner kick' : r.indirect ? 'Indirect free kick' : 'Free kick';
-      const action = kind === 'shoot' ? 'Shot' : kind === 'lob' ? 'Cross' : 'Ground pass';
-      this.label.textContent = own ? title + '  /  ' + action : r.penalty ? 'Defend the penalty' : 'Defensive wall';
+      const title = r.penalty ? 'Penalti' : r.type === 'corner' ? 'Saque de esquina' : r.indirect ? 'Tiro libre indirecto' : 'Tiro libre';
+      const action = kind === 'shoot' ? 'Tiro' : kind === 'lob' ? 'Centro' : 'Pase raso';
+      this.label.textContent = own ? title + '  /  ' + action : r.penalty ? 'Defiende el penalti' : 'Barrera defensiva';
       const tch = usingPad === 'touch'; // touch.js: on-screen stick + buttons
-      const stick = tch ? 'Stick' : usingPad ? 'Left stick' : 'Arrows / WASD';
+      const stick = tch ? 'Joystick' : usingPad ? 'Joystick izquierdo' : 'Flechas / WASD';
       if (own) {
-        const shot = (tch ? 'Shoot' : usingPad ? 'B' : 'K') + ' to shoot';
-        const pass = tch ? 'Lob to cross or Pass to pass' : usingPad ? 'Y to cross or A to pass' : 'I to cross or Space to pass';
+        const shot = (tch ? 'Tiro' : usingPad ? 'B' : 'K') + ' para tirar';
+        const pass = tch ? 'Centro para centrar o Pase para pasar' : usingPad ? 'Y para centrar o A para pasar' : 'I para centrar o Espacio para pasar';
         let buttons = shot + ', ' + pass;
         if (r.penalty) buttons = shot;
         else if (r.type === 'corner' || r.indirect) buttons = pass;
-        this.hint.textContent = r.humanTimeout ? 'Teammate taking the restart' : stick + ' to aim. Hold and release ' + buttons + '.';
+        this.hint.textContent = r.humanTimeout ? 'Un compañero reanuda el juego' : stick + ' para apuntar. Mantén y suelta ' + buttons + '.';
       } else if (r.penalty) {
-        this.hint.textContent = r.dive ? 'Dive committed' : (tch ? 'Stick move · Tackle commit dive' : usingPad ? 'Left stick move · B commit dive' : '← → move · H commit dive');
-      } else this.hint.textContent = tch ? 'Stick shifts the wall' : usingPad ? 'Left stick shifts the wall' : '← → shift the wall';
+        this.hint.textContent = r.dive ? 'Estirada iniciada' : (tch ? 'Joystick para mover · Entrada para estirarse' : usingPad ? 'Joystick izquierdo para mover · B para estirarse' : '← → para mover · H para estirarse');
+      } else this.hint.textContent = tch ? 'Joystick para mover la barrera' : usingPad ? 'Joystick izquierdo para mover la barrera' : '← → para mover la barrera';
       this.power.style.transform = `scaleX(${preview?.power || 0})`;
       this.power.parentElement.hidden = !own || !preview;
       if (this.group.visible) {
